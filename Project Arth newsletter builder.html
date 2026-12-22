@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel to newsletter</title>
+<meta name="claude:search" content="A newsletter builder for Project Arth concept performance. Upload an Excel report of DRG and outpatient payment-integrity concepts; the tool maps the columns, works out identified and recovered overpayments, hit rates and findings, and lays them out as a professional email brief with key metrics, a DRG versus outpatient split, top concepts chart, concept tables, a spotlight, a trend chart and a status pipeline. Every section can be switched on, reordered, configured and edited in place, then copied into Gmail or Outlook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#eceff4);--mut:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e2e3e6,#2a2f38);--pan:light-dark(#f5f5f3,#161a21);--can:light-dark(#e3e6ea,#1b1f27);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--ink);background:transparent;font-weight:600;cursor:pointer}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#111;color:#fff;padding:18px 20px 0}
+header .in{max-width:1440px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:16px}
+header h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800}
+header p{margin:4px 0 0;color:#c9ced8;font-size:15px}
+header .acts{display:flex;gap:8px;flex-wrap:wrap}
+header button{border-color:#fff;color:#fff}
+header button.pri{border-color:var(--blue)}
+.rail{display:flex;height:8px}.rail i{flex:1}
+</style>
+<header>
+ <div class="in">
+  <div><h1>Project Arth newsletter builder</h1><p>Turn the concept performance report into a polished DRG and outpatient brief.</p></div>
+  <div class="acts"><button id="undo" type="button">Undo</button><button id="code" type="button">HTML code</button><button id="copy" class="pri" type="button">Copy newsletter</button></div>
+ </div>
+ <div class="rail"><i style="background:var(--red)"></i><i style="background:var(--blue)"></i><i style="background:var(--amber)"></i><i style="background:var(--green)"></i></div>
+</header>
+
+<style>
+.tabs{display:none;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{max-width:1440px;margin:auto;display:grid;grid-template-columns:420px minmax(0,1fr);min-height:calc(100vh - 120px)}
+aside{background:var(--pan);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px}
+details.grp{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+details.grp>summary{min-height:52px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;cursor:pointer;list-style:none}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;border:3px solid var(--c,var(--blue))}
+details.grp[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+details.grp>div{padding-bottom:14px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+input[type=text],input[type=number],input[type=month],select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:3px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.drop{border:2px dashed var(--blue);border-radius:12px;padding:18px;text-align:center;cursor:pointer;display:block;color:var(--ink);position:relative}
+.drop.over{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{display:block;font-size:17px}
+.small{font-size:13px;color:var(--mut);margin:0}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);font-weight:600;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--blue);flex:none}
+.blk{border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:10px;padding:12px;display:grid;gap:10px}
+.blk.off{opacity:.55}
+.blk .top{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.blk .top .mv{display:flex;gap:4px}
+.blk .top .mv button{min-height:36px;min-width:36px;padding:0;border-width:1px}
+.opts{display:flex;flex-wrap:wrap;gap:2px 14px}
+.opts .chk{font-size:14px;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.row>label{flex:1}
+.stage{background:var(--can);padding:20px 12px 40px;overflow-x:auto}
+.stage .hint{max-width:660px;margin:0 auto 12px;font-size:14px;color:var(--mut)}
+#nl [contenteditable]{border-radius:3px;cursor:text}
+#nl [contenteditable]:hover{box-shadow:0 0 0 2px rgba(10,92,255,.35)}
+#nl [contenteditable]:empty::before{content:attr(data-ph);color:#98a2b3}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:24px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+dialog{border:0;border-radius:14px;padding:0;width:min(720px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog .in{padding:18px;display:grid;gap:12px}
+dialog h2{margin:0;font-size:24px}
+dialog textarea{min-height:300px;font:13px/1.4 ui-monospace,Menlo,monospace}
+@media(max-width:900px){.tabs{display:flex}main{grid-template-columns:minmax(0,1fr)}aside{border-right:0}main[data-v=setup] .stage,main[data-v=preview] aside{display:none}}
+</style>
+<div class="tabs" role="group" aria-label="View"><button type="button" data-tab="setup" aria-pressed="true">Setup</button><button type="button" data-tab="preview" aria-pressed="false">Preview</button></div>
+<main id="main" data-v="setup">
+ <aside>
+  <details class="grp" open style="--c:var(--blue)"><summary>Report file</summary><div>
+   <label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.ods"><b>Choose or drop the concept report</b><span class="small">One row per concept. Extra sheets (such as a monthly trend) can be used as charts.</span></label>
+   <p class="small" id="fname">Showing sample concept data until you upload a report.</p>
+   <label class="drop" id="pdrop" style="border-color:var(--green)"><input type="file" id="pfile" accept=".xlsx,.xls,.xlsm,.csv,.ods"><b>Previous period report (optional)</b><span class="small">Last month's file with the same columns, to show what changed.</span></label>
+   <p class="small" id="pname"></p>
+   <div class="two"><label>Compare label<input type="text" id="c-cmpLabel" data-c="cmpLabel" placeholder="e.g. Nov"></label><label>Show changes<select id="c-cmp" data-c="cmp"><option value="1">Yes</option><option value="0">No</option></select></label></div>
+   <div class="row"><button type="button" id="noprev">Remove previous report</button></div>
+  </div></details>
+
+  <details class="grp" open style="--c:var(--red)"><summary>Data mapping</summary><div>
+   <label>Concept sheet<select id="m-cs"></select></label>
+   <div class="two">
+    <label>Include<select id="c-scope" data-c="scope"><option value="new">New concepts only</option><option value="all">All concepts</option></select></label>
+    <label>New = live since<input type="month" id="c-since" data-c="since"></label>
+   </div>
+   <div class="two"><label>DRG label<input type="text" id="c-lD" data-c="lD"></label><label>Outpatient label<input type="text" id="c-lO" data-c="lO"></label></div>
+   <p class="small">Columns are matched automatically. Change any that look wrong.</p>
+   <div id="maps" class="two"></div>
+   <p class="small" id="mstat"></p>
+  </div></details>
+
+  <details class="grp" style="--c:var(--amber)"><summary>Look and text</summary><div>
+   <label>Colour theme<select id="c-theme" data-c="theme"><option value="teal">Teal and coral</option><option value="indigo">Indigo and jade</option><option value="graphite">Graphite and blue</option><option value="wine">Wine and gold</option><option value="custom">Custom</option></select></label>
+   <div class="two"><label>Main<input type="color" id="c-brand" data-c="brand"></label><label>Accent<input type="color" id="c-accent" data-c="accent"></label></div>
+   <div class="two"><label>DRG colour<input type="color" id="c-cD" data-c="cD"></label><label>Outpatient colour<input type="color" id="c-cO" data-c="cO"></label></div>
+   <div class="two"><label>Programme name<input type="text" id="c-program" data-c="program"></label><label>Newsletter name<input type="text" id="c-title" data-c="title"></label></div>
+   <div class="two"><label>Issue<input type="text" id="c-issue" data-c="issue"></label><label>Date<input type="text" id="c-date" data-c="date"></label></div>
+   <label>Headline<input type="text" id="c-headline" data-c="headline" placeholder="Leave blank for an automatic headline"></label>
+   <label>Introduction<textarea id="c-intro" data-c="intro"></textarea></label>
+   <label>Footer<textarea id="c-footer" data-c="footer"></textarea></label>
+   <div class="two">
+    <label>Currency<select id="c-cur" data-c="cur"><option value="$">$ US dollar</option><option value="₹">₹ Rupee</option><option value="€">€ Euro</option><option value="£">£ Pound</option><option value="">None</option></select></label>
+    <label>Amounts<select id="c-compact" data-c="compact"><option value="1">Short ($3.4M)</option><option value="0">Full ($3,420,000)</option></select></label>
+   </div>
+   <div class="two">
+    <label>Number style<select id="c-locale" data-c="locale"><option value="en-US">1,234,567 (US)</option><option value="en-IN">12,34,567 (India)</option><option value="en-GB">1,234,567 (UK)</option></select></label>
+    <label>Font<select id="c-font" data-c="font"><option value="sans">Arial</option><option value="system">System</option><option value="serif">Georgia</option><option value="modern">Trebuchet</option></select></label>
+   </div>
+   <label>Logo (optional)<input type="file" id="logo" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+   <div class="row"><button type="button" id="nologo">Remove logo</button></div>
+   <p class="small">Gmail may hide embedded logos; Outlook and Apple Mail show them.</p>
+  </div></details>
+
+  <details class="grp" open style="--c:var(--green)"><summary>Sections</summary><div>
+   <div id="blocks" style="display:grid;gap:10px"></div>
+   <div class="row"><label>Add a section<select id="addType"></select></label><button type="button" id="addBtn">Add</button></div>
+  </div></details>
+
+  <details class="grp" style="--c:var(--ink)"><summary>Template</summary><div>
+   <p class="small">Settings are remembered in this browser and re-applied to next month's report when the sheet and column names match. Copy them to keep or share with your team.</p>
+   <div class="row"><button type="button" id="tcopy">Copy settings</button><button type="button" id="treset">Reset all</button></div>
+   <label>Paste settings<textarea id="tpaste" placeholder="Paste copied settings here"></textarea></label>
+   <div class="row"><button type="button" id="tapply">Apply settings</button></div>
+  </div></details>
+ </aside>
+
+ <section class="stage">
+  <p class="hint">Click any heading, note or concept name in the newsletter to edit it.</p>
+  <div id="nl"></div>
+ </section>
+</main>
+
+<dialog id="dlg"><div class="in"><h2>Email HTML</h2><p class="small">Paste this into your email tool's HTML or code editor.</p><textarea id="dcode" readonly></textarea><div class="row"><button type="button" class="pri" id="dcopy">Copy code</button><button type="button" id="dclose">Close</button></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FONTS={sans:'Arial,Helvetica,sans-serif',serif:'Georgia,"Times New Roman",serif',modern:'"Trebuchet MS",Verdana,sans-serif',system:'-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif'};
+const THEMES={teal:['#0d5c63','#e8553d','#0d5c63','#e39b2d'],indigo:['#2b3990','#ef6b4a','#2b3990','#1a9e8f'],graphite:['#1f2933','#2f6fed','#2f6fed','#d6871a'],wine:['#6b1d3a','#c9a227','#6b1d3a','#3d7ea6']};
+const TKEY='arth.tpl.v1';
+const FIELDS=[['name','Concept name',/concept\s*name|^name$|description|concept\s*title/i],['id','Concept ID',/\b(id|code|no\.?|#)$/i],['type','DRG / outpatient type',/type|setting|line of business|lob|category/i],['status','Status',/status|stage|phase/i],['live','Go-live month',/go.?live|launch|start|month|date/i],['claims','Claims reviewed',/claims?\s*(reviewed|screened|scanned|processed)|reviewed|volume/i],['queries','Queries raised',/quer|flag|selected|referr|hits$/i],['findings','Confirmed findings',/finding|confirm|valid|accept|agree/i],['identified','Identified overpayment',/identif|overpay|potential|saving|opportunit|amount/i],['recovered','Recovered amount',/recover|realiz|collect/i],['hit','Hit rate (optional)',/hit\s*rate|accuracy|precision|yield/i]];
+const DET=['id','type','status','live','claims','queries','findings','recovered','identified','hit','name'];
+const M={identified:['Identified overpayment','Identified','money'],recovered:['Recovered','Recovered','money'],recRate:['Recovery rate','Recovery','pct'],findings:['Confirmed findings','Findings','int'],queries:['Queries raised','Queries','int'],claims:['Claims reviewed','Claims','int'],hit:['Hit rate','Hit rate','pct'],avg:['Avg overpayment per finding','Avg / finding','money'],count:['Concepts','Concepts','int']};
+const MK=Object.keys(M);
+const BT={hero:'Headline and intro',kpis:'Key metrics',insights:'Key findings (auto-written)',watch:'Needs attention (watchlist)',split:'DRG vs outpatient',top:'Top concepts chart',table:'Concept table',spotlight:'Concept spotlight',trend:'Trend chart',pipeline:'Status pipeline',notes:'Bullet notes',text:'Text paragraph',sheet:'Any sheet as a table'};
+const BC=['var(--blue)','var(--red)','var(--amber)','var(--green)'];
+let S,hist=[],last='';
+
+/* ---------- helpers ---------- */
+const isNum=v=>typeof v==='number'||/^\s*-?[$₹€£]?\s*[\d,]+(\.\d+)?\s*%?\s*$/.test(String(v??''));
+const toNum=v=>typeof v==='number'?v:parseFloat(String(v).replace(/[,%\s$₹€£]/g,''))||0;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const p2=n=>String(n).padStart(2,'0');
+function toYM(v){
+ if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)}
+ const s=String(v??'').trim();let m=s.match(/^(\d{4})[-\/](\d{1,2})/);if(m)return m[1]+'-'+p2(m[2]);
+ m=s.match(/^(\d{1,2})[-\/](\d{4})$/);if(m)return m[2]+'-'+p2(m[1]);
+ m=s.match(/^([a-z]{3})[a-z]*[\s\-',]+(\d{2,4})$/i);if(m){const i=MON.findIndex(x=>x.toLowerCase()===m[1].toLowerCase());if(i>=0)return(m[2].length===2?'20'+m[2]:m[2])+'-'+p2(i+1)}
+ return'';
+}
+const ymL=ym=>{const m=/^(\d{4})-(\d{2})$/.exec(ym||'');return m?MON[+m[2]-1]+' '+m[1]:''};
+const lbl=v=>{const y=toYM(v);return y?ymL(y):String(v??'')};
+function mix(h,w){const n=parseInt(String(h).slice(1),16)||0,f=x=>Math.round(x+(255-x)*w).toString(16).padStart(2,'0');return'#'+f(n>>16)+f(n>>8&255)+f(n&255)}
+const nf={};const NF=(o)=>{const k=S.cfg.locale+JSON.stringify(o);return nf[k]||(nf[k]=new Intl.NumberFormat(S.cfg.locale,o))};
+function money(v){const C=S.cfg;if(C.compact==='1'&&Math.abs(v)>=1000)return C.cur+NF({notation:'compact',maximumFractionDigits:Math.abs(v)>=1e6?2:1}).format(v);return C.cur+NF({maximumFractionDigits:0}).format(v)}
+function fv(k,v){const t=M[k]?M[k][2]:'int';return t==='money'?money(v):t==='pct'?(v*100).toFixed(1)+'%':NF({maximumFractionDigits:0}).format(v)}
+const chunk=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n));return r};
+
+/* ---------- sample ---------- */
+function sampleBook(){
+ const H=['Concept ID','Concept Name','Concept Type','Status','Go-Live Month','Claims Reviewed','Queries Raised','Confirmed Findings','Identified Overpayment','Recovered Amount'];
+ const R=[
+ ['D-101','Sepsis clinical validation (DRG 871/872)','DRG','Production','2026-07',18400,1240,486,3420000,1980000],
+ ['D-104','Acute respiratory failure MCC validation','DRG','Production','2026-08',12650,910,402,2610000,1310000],
+ ['D-107','Malnutrition severity validation','DRG','Production','2026-08',9800,655,233,1120000,540000],
+ ['D-110','Encephalopathy secondary diagnosis','DRG','Pilot','2026-09',7420,480,171,905000,310000],
+ ['D-112','Post-acute care transfer DRG','DRG','Production','2026-07',5310,612,344,1480000,1020000],
+ ['D-115','30-day readmission, same DRG','DRG','Pilot','2026-10',6900,530,149,1210000,260000],
+ ['D-118','Mechanical ventilation 96+ hours','DRG','Testing','2026-11',2100,140,52,390000,0],
+ ['D-095','Short-stay inpatient (two-midnight rule)','DRG','Production','2026-05',11200,820,296,1760000,1190000],
+ ['O-201','Modifier 25 with same-day procedure','Outpatient','Production','2026-07',42100,2980,1205,1180000,760000],
+ ['O-204','Units above MUE limits','Outpatient','Production','2026-08',38700,2240,1012,1460000,905000],
+ ['O-206','J-code drug units and wastage (JW)','Outpatient','Production','2026-09',15300,1110,488,2050000,870000],
+ ['O-209','NCCI procedure-to-procedure bundling','Outpatient','Pilot','2026-09',51200,3350,1190,940000,380000],
+ ['O-211','Observation hours over 48','Outpatient','Pilot','2026-10',8800,620,198,530000,120000],
+ ['O-213','High-level E/M (99215) outliers','Outpatient','Testing','2026-11',22600,960,241,310000,0],
+ ['O-215','Duplicate claims across settings','Outpatient','Production','2026-08',19400,1430,702,860000,610000],
+ ['O-190','3-day payment window services','Outpatient','Production','2026-04',26500,1520,640,990000,720000]];
+ const T=[['Jul 2026',820000,410000],['Aug 2026',1640000,960000],['Sep 2026',2380000,1550000],['Oct 2026',3050000,1920000],['Nov 2026',3580000,2380000]];
+ return[{name:'Concept performance',hdr:H,rows:R},{name:'Monthly trend',hdr:['Month','DRG identified','Outpatient identified'],rows:T}];
+}
+function defCfg(){const t=THEMES.teal;return{theme:'teal',brand:t[0],accent:t[1],cD:t[2],cO:t[3],program:'Project Arth',title:'New Concepts Performance Brief',issue:'Issue 12',date:new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'}),headline:'',intro:'This issue tracks the concepts that went live recently across DRG and outpatient claims: how many claims each one queried, how many of those queries were confirmed as overpayments, and how much has been identified and recovered so far.',footer:'Identified amounts are potential overpayments pending provider response and may change after appeals.\nProject Arth · Payment Integrity Analytics. Reply to this email with questions or concept ideas.',cur:'$',compact:'1',locale:'en-US',font:'sans',scope:'new',since:'',lD:'DRG',lO:'Outpatient',logo:'',cmp:'1',cmpLabel:'Nov',ver:2}}
+function nb(type,o={}){const d={hero:{title:''},kpis:{title:'At a glance',metrics:['identified','recovered','findings','hit','count','recRate']},split:{title:'DRG vs outpatient',note:'Share of identified overpayment and how each side is performing.',metrics:['identified','findings','hit','count']},top:{title:'Top concepts by identified overpayment',metric:'identified',filter:'all',n:6,delta:true},table:{title:'Concept table',filter:'all',sort:'identified',n:8,cols:['findings','hit','identified'],total:true,delta:true},insights:{title:'Key findings',text:'',n:5},watch:{title:'Needs attention',note:'Concepts outside the review thresholds set for this issue.',hit:30,minQ:100,rec:25,recAge:2,pilot:3,drop:5,n:8},spotlight:{title:'Concept spotlight',concept:'',text:''},trend:{title:'Monthly identified overpayment',sheet:'',x:'',ys:[],money:true},pipeline:{title:'Concept pipeline',note:'Where every concept in scope sits today.'},notes:{title:'Next steps',text:'Expand sepsis validation to the remaining two regions in January\nMove readmission and observation-hours concepts from pilot to production\nReview low hit-rate NCCI edits with the coding team'},text:{title:'From the team',text:'Write a short update here.'},sheet:{title:'Sheet',sheet:'',cols:[],n:10}}[type];return Object.assign({type,on:true,note:''},d,o)}
+function defBlocks(){return[nb('hero'),nb('kpis'),nb('insights'),nb('split'),nb('top'),nb('table',{title:'DRG concepts',note:'Inpatient clinical validation and DRG coding concepts.',filter:'DRG'}),nb('table',{title:'Outpatient concepts',note:'Outpatient coding, units and billing-rule concepts.',filter:'OP'}),nb('watch'),nb('spotlight'),nb('trend'),nb('pipeline'),nb('notes')]}
+function samplePrev(){const b=sampleBook(),c=b[0];c.rows=c.rows.filter(r=>r[4]<='2026-10').map(r=>{const x=[...r],f=r[4]==='2026-10'?0.45:0.8;for(let j=5;j<10;j++)x[j]=Math.round(r[j]*f);return x});const o=c.rows.find(r=>r[0]==='O-209');if(o){o[6]=2600;o[7]=1080}b[1].rows=b[1].rows.slice(0,4);return b}
+
+/* ---------- data ---------- */
+const sheet=()=>S.book.find(s=>s.name===S.cs)||S.book[0];
+const ix=f=>{const sh=sheet();return sh&&S.map[f]?sh.hdr.indexOf(S.map[f]):-1};
+const has=k=>({identified:ix('identified')>=0,recovered:ix('recovered')>=0,recRate:ix('recovered')>=0&&ix('identified')>=0,findings:ix('findings')>=0,queries:ix('queries')>=0,claims:ix('claims')>=0,hit:(ix('queries')>=0&&ix('findings')>=0)||ix('hit')>=0,avg:ix('identified')>=0&&ix('findings')>=0,count:true})[k];
+function normType(v){const s=String(v??'').toLowerCase().trim();if(/drg|inpatient|^ip\b|\bip$|facility in/.test(s))return'DRG';if(/out|^op\b|\bop$|opps|ambulatory|professional/.test(s))return'OP';return'Other'}
+function idxFor(sh,fb){const I={};let d=null;FIELDS.forEach(([f])=>{let i=S.map[f]?sh.hdr.indexOf(S.map[f]):-1;if(i<0&&fb&&S.map[f]){d=d||detect(sh);i=d[f]?sh.hdr.indexOf(d[f]):-1}I[f]=i});return I}
+function concepts(all){const sh=sheet();return sh?conceptsFrom(sh,idxFor(sh),all):[]}
+const prevSheet=()=>S.prev&&S.prev.book.length?(S.prev.book.find(s=>s.name===S.cs)||[...S.prev.book].sort((a,b)=>score(b)-score(a))[0]):null;
+function prevConcepts(){const sh=prevSheet();return sh?conceptsFrom(sh,idxFor(sh,true),false):[]}
+const key=c=>c.id?'#'+c.id.toLowerCase():c.name.toLowerCase();
+const cmpOn=()=>!!(S.prev&&S.prev.book.length)&&S.cfg.cmp!=='0';
+function monthsSince(ym){const m=/^(\d{4})-(\d{2})$/.exec(ym||'');if(!m)return null;const d=new Date();return(d.getFullYear()-+m[1])*12+(d.getMonth()+1-+m[2])}
+const watchCfg=()=>S.blocks.find(b=>b.type==='watch')||nb('watch');
+function flags(c,x,b){const r=[],age=monthsSince(c.ym);
+ if(has('hit')&&(!has('queries')||c.queries>=b.minQ)&&c.hit<b.hit/100)r.push(`Hit rate ${fv('hit',c.hit)}, below ${b.hit}%`);
+ if(has('recRate')&&age!=null&&age>=b.recAge&&c.recRate<b.rec/100)r.push(`Only ${fv('recRate',c.recRate)} recovered after ${age} month${age>1?'s':''}`);
+ if(/pilot|test|uat/i.test(c.status)&&age!=null&&age>=b.pilot)r.push(`In ${c.status.toLowerCase()} for ${age} months`);
+ if(x.cmp&&has('hit')){const p=x.pm.get(key(c));if(p&&(p.hit-c.hit)*100>=b.drop)r.push(`Hit rate down ${((p.hit-c.hit)*100).toFixed(1)} pts since ${S.cfg.cmpLabel}`)}
+ return r}
+function insights(x){const C=S.cfg,L=x.L,out=[];if(!L.length)return out;const I=agg(L,'identified');
+ if(x.cmp&&has('identified')){const p=agg(x.P,'identified'),d=I-p;let lead=null,ld=0;L.forEach(c=>{const q=x.pm.get(key(c)),dd=c.identified-(q?q.identified:0);if(dd>ld){ld=dd;lead=c}});if(p>0)out.push(`Identified overpayment ${d>=0?'grew':'fell'} by ${money(Math.abs(d))} (${Math.abs(d/p*100).toFixed(0)}%) since ${C.cmpLabel}${lead&&d>0?`, led by ${lead.name} (+${money(ld)})`:''}.`)}
+ if(x.cmp){const nw=L.filter(c=>!x.pm.has(key(c)));if(nw.length)out.push(`${nw.length} concept${nw.length>1?'s':''} went live since ${C.cmpLabel}: ${nw.slice(0,3).map(c=>c.name).join(', ')}${nw.length>3?' and others':''}.`)}
+ if(has('identified')&&I>0&&L.length>1){const t=[...L].sort((a,b)=>b.identified-a.identified)[0];out.push(`${t.name} alone accounts for ${(t.identified/I*100).toFixed(0)}% of identified overpayment.`)}
+ if(has('findings')&&has('identified')&&x.D.length&&x.O.length&&I>0){const fT=agg(L,'findings');if(fT)out.push(`${C.lO} concepts produced ${(agg(x.O,'findings')/fT*100).toFixed(0)}% of confirmed findings but ${(agg(x.O,'identified')/I*100).toFixed(0)}% of identified dollars: ${C.lD} findings average ${money(agg(x.D,'avg'))} each, against ${money(agg(x.O,'avg'))} for ${C.lO.toLowerCase()}.`)}
+ if(has('hit')){const q=L.filter(c=>!has('queries')||c.queries>=100);if(q.length>1){const s=[...q].sort((a,b)=>b.hit-a.hit);out.push(`Hit rates range from ${fv('hit',s[0].hit)} (${s[0].name}) to ${fv('hit',s.at(-1).hit)} (${s.at(-1).name}).`)}}
+ if(has('recRate')&&I>0)out.push(`${fv('recRate',agg(L,'recRate'))} of identified dollars has been recovered so far (${C.lD} ${fv('recRate',agg(x.D,'recRate'))}, ${C.lO} ${fv('recRate',agg(x.O,'recRate'))}).`);
+ const wb=S.blocks.find(b=>b.type==='watch'&&b.on);if(wb){const n=L.filter(c=>flags(c,x,wb).length).length;if(n)out.push(`${n} concept${n>1?'s are':' is'} flagged for review under the current thresholds; see ${wb.title}.`)}
+ return out}
+function conceptsFrom(sh,I,all){
+ const g=(r,f)=>I[f]>=0?r[I[f]]:'',n=(r,f)=>{const v=g(r,f);return isNum(v)?toNum(v):0};
+ let L=sh.rows.map((r,ri)=>{const nm=String(g(r,'name')??'').trim();if(!nm&&!n(r,'identified'))return null;if(/^(grand\s*)?total/i.test(nm))return null;
+  const c={ri,name:nm||'Unnamed concept',id:String(g(r,'id')??''),type:normType(g(r,'type')),status:String(g(r,'status')??'').trim(),ym:toYM(g(r,'live')),claims:n(r,'claims'),queries:n(r,'queries'),findings:n(r,'findings'),identified:n(r,'identified'),recovered:n(r,'recovered'),count:1};
+  let h=I.hit>=0&&isNum(g(r,'hit'))?toNum(g(r,'hit')):null;if(h!=null&&h>1)h/=100;
+  c.hit=c.queries?c.findings/c.queries:(h??0);c.avg=c.findings?c.identified/c.findings:0;c.recRate=c.identified?c.recovered/c.identified:0;return c}).filter(Boolean);
+ if(!all&&S.cfg.scope==='new'&&I.live>=0&&S.cfg.since)L=L.filter(c=>c.ym&&c.ym>=S.cfg.since);
+ return L;
+}
+function agg(L,k){const s=f=>L.reduce((a,c)=>a+c[f],0);
+ if(k==='hit'){const q=s('queries');return q?s('findings')/q:(L.length?s('hit')/L.length:0)}
+ if(k==='avg'){const f=s('findings');return f?s('identified')/f:0}
+ if(k==='recRate'){const i=s('identified');return i?s('recovered')/i:0}
+ if(k==='count')return L.length;return s(k)}
+const filt=(L,f)=>f==='all'?L:L.filter(c=>c.type===f);
+const ord=a=>MK.filter(k=>(a||[]).includes(k)&&has(k));
+function detect(sh){const m={},used=new Set();for(const f of DET){const re=FIELDS.find(x=>x[0]===f)[2];let i=sh.hdr.findIndex((h,j)=>!used.has(j)&&re.test(h));if(i<0&&f==='name')i=sh.hdr.findIndex((h,j)=>!used.has(j)&&sh.rows.some(r=>r[j]!==''&&!isNum(r[j])));if(i>=0){used.add(i);m[f]=sh.hdr[i]}else m[f]=''}return m}
+const score=sh=>Object.values(detect(sh)).filter(Boolean).length;
+function defSince(){const ys=concepts(true).map(c=>c.ym).filter(Boolean).sort();if(!ys.length)return'';const[y,m]=ys.at(-1).split('-').map(Number);const d=new Date(y,m-1-4,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)}
+function fixRefs(){
+ const tr=S.book.find(s=>s.name!==S.cs&&/trend|month/i.test(s.name))||S.book.find(s=>s.name!==S.cs);
+ S.blocks.forEach(b=>{
+  if(b.type==='trend'){let sh=S.book.find(s=>s.name===b.sheet);if(!sh&&tr){b.sheet=tr.name;sh=tr}if(sh){if(!sh.hdr.includes(b.x))b.x=sh.hdr[0];b.ys=(b.ys||[]).filter(y=>sh.hdr.includes(y));if(!b.ys.length)b.ys=sh.hdr.filter((h,i)=>h!==b.x&&sh.rows.some(r=>isNum(r[i])&&r[i]!=='')).slice(0,3)}}
+  if(b.type==='sheet'){let sh=S.book.find(s=>s.name===b.sheet);if(!sh){sh=S.book[0];b.sheet=sh?.name||''}if(sh){b.cols=(b.cols||[]).filter(c=>sh.hdr.includes(c));if(!b.cols.length)b.cols=sh.hdr.slice(0,5)}}
+ });
+}
+
+/* ---------- parse ---------- */
+function parse(wb){
+ return wb.SheetNames.map(n=>{
+  let a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true,blankrows:false});
+  a=a.map(r=>r.map(v=>v instanceof Date?v.getFullYear()+'-'+p2(v.getMonth()+1)+'-'+p2(v.getDate()):(typeof v==='string'?v.trim():v))).filter(r=>r.some(v=>v!==''));
+  if(!a.length)return null;
+  const w=Math.max(...a.map(r=>r.length));
+  let hdr=a[0].concat(Array(w-a[0].length).fill('')).map((h,i)=>String(h).trim()||'Column '+(i+1));
+  hdr=hdr.map((h,i)=>hdr.indexOf(h)<i?h+' ('+(i+1)+')':h);
+  let rows=a.slice(1,3001).map(r=>{const x=r.slice(0,w);while(x.length<w)x.push('');return x});
+  const keep=hdr.map((h,i)=>!/^Column \d+$/.test(h)||rows.some(r=>r[i]!==''));
+  return{name:n,hdr:hdr.filter((_,i)=>keep[i]),rows:rows.map(r=>r.filter((_,i)=>keep[i]))};
+ }).filter(Boolean);
+}
+
+/* ---------- template ---------- */
+const tpl=()=>({cfg:S.cfg,cs:S.cs,map:S.map,blocks:S.blocks});
+function saveTpl(){try{localStorage.setItem(TKEY,JSON.stringify(tpl()))}catch(e){}}
+function loadTpl(){try{return JSON.parse(localStorage.getItem(TKEY)||'null')}catch(e){return null}}
+function applyTpl(t){if(!t)return;if(t.cfg){S.cfg=Object.assign(defCfg(),t.cfg);S.cfg.ver=t.cfg.ver|0}if(Array.isArray(t.blocks)&&t.blocks.length)S.blocks=t.blocks.filter(b=>BT[b.type]).map(b=>Object.assign(nb(b.type),b));if(t.cs&&S.book.some(s=>s.name===t.cs))S.cs=t.cs;const sh=sheet();if(sh){const d=detect(sh);S.map={};FIELDS.forEach(([f])=>{const v=t.map?.[f];S.map[f]=v&&sh.hdr.includes(v)?v:d[f]})}fixRefs()}
+
+/* ---------- history ---------- */
+let ct;
+function commit(now){clearTimeout(ct);const go=()=>{const j=JSON.stringify(S);if(j!==last){if(last)hist.push(last);if(hist.length>25)hist.shift();last=j;saveTpl()}};now?go():ct=setTimeout(go,600)}
+$('undo').onclick=()=>{commit(true);if(!hist.length)return toast('Nothing to undo');S=JSON.parse(hist.pop());last=JSON.stringify(S);renderAll();saveTpl();toast('Undone')};
+
+/* ---------- newsletter ---------- */
+const ce=(ed,k,ph='')=>ed?` contenteditable="true" data-k="${k}" data-ph="${esc(ph)}"`:'';
+const T='role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
+const tl=t=>t==='DRG'?S.cfg.lD:t==='OP'?S.cfg.lO:'Other';
+const tc=t=>t==='DRG'?S.cfg.cD:t==='OP'?S.cfg.cO:'#667085';
+const pill=t=>`<span style="display:inline-block;padding:2px 8px;border-radius:10px;background:${mix(tc(t),.86)};color:${tc(t)};font-size:11px;font-weight:bold;line-height:16px">${esc(tl(t))}</span>`;
+const bar=(p,col,h=10)=>`<table ${T}><tr>${p>0?`<td width="${p}%" height="${h}" style="background:${col};font-size:0;line-height:0;border-radius:2px">&nbsp;</td>`:''}${p<100?`<td height="${h}" style="background:#eef1f5;font-size:0;line-height:0">&nbsp;</td>`:''}</tr></table>`;
+const empty=m=>`<p style="margin:8px 0 0;font-size:14px;color:#667085">${m}</p>`;
+function dlt(k,a,b){if(b==null)return'';const t=M[k][2],d=a-b;if(Math.abs(d)<(t==='pct'?0.0005:t==='money'?0.5:1e-9))return'<span style="color:#667085">No change</span>';const up=d>0,v=t==='pct'?(Math.abs(d)*100).toFixed(1)+' pts':t==='money'?money(Math.abs(d)):NF({maximumFractionDigits:0}).format(Math.abs(d));return`<span style="color:${up?'#067647':'#b42318'};font-weight:bold">${up?'&#9650;':'&#9660;'} ${v}</span>`}
+const vs=()=>` <span style="color:#667085;font-weight:normal">vs ${esc(S.cfg.cmpLabel)}</span>`;
+function cd(c,k,x){const p=x.pm.get(key(c));return p?dlt(k,c[k],p[k]):`<span style="color:${S.cfg.accent};font-weight:bold">New</span>`}
+function autoHead(x){const C=S.cfg,n=x.L.length,nw=C.scope==='new'&&ix('live')>=0&&C.since;if(!n)return'No concepts match the current filters';let tr='';if(x.cmp&&has('identified')){const p=agg(x.P,'identified'),a=agg(x.L,'identified');if(p>0)tr=`, ${a>=p?'up':'down'} ${Math.abs((a-p)/p*100).toFixed(0)}% on ${C.cmpLabel}`}return has('identified')?`${money(agg(x.L,'identified'))} in potential overpayments identified by ${n} ${nw?'new ':''}concept${n>1?'s':''}${tr}`:`${n} ${nw?'new ':''}concept${n>1?'s':''} live across ${C.lD} and ${C.lO}`}
+function cellEd(ed,ri,f){const i=ix(f);return ed&&i>=0?` contenteditable="true" data-cell="${ri},${i}"`:''}
+
+const R={
+ hero(b,i,ed,x,F){const C=S.cfg,nw=C.scope==='new'&&ix('live')>=0&&C.since;return`<tr><td style="padding:30px 32px 10px;font-family:${F}"><div style="font-size:13px;font-weight:bold;color:${C.accent}">${nw?'New concepts live since '+esc(ymL(C.since)):'All concepts'} · ${x.D.length} ${esc(C.lD)} · ${x.O.length} ${esc(C.lO)}</div><h1 style="margin:8px 0 12px;font-size:30px;line-height:1.18;color:#101828;font-family:${F}"${ce(ed,'cfg.headline','Headline')}>${esc(C.headline||autoHead(x))}</h1><div style="font-size:16px;line-height:1.6;color:#344054;white-space:pre-line"${ce(ed,'cfg.intro','Introduction')}>${esc(C.intro)}</div></td></tr>`},
+ kpis(b,i,ed,x,F){const C=S.cfg,ks=ord(b.metrics);if(!ks.length)return empty('Choose metrics in the panel.');return chunk(ks,3).map(g=>`<table ${T} style="margin-top:10px"><tr>${g.map((k,j)=>`<td width="33%" valign="top" style="padding-left:${j?8:0}px"><table ${T}><tr><td style="background:#f6f8fa;border:1px solid #e4e7ec;border-radius:8px;padding:14px 14px 12px;font-family:${F}"><div style="font-size:12px;color:#475467">${M[k][0]}</div><div style="font-size:24px;line-height:1.2;font-weight:bold;color:${C.brand};margin-top:4px">${fv(k,agg(x.L,k))}</div>${x.cmp?`<div style="font-size:12px;margin-top:3px">${dlt(k,agg(x.L,k),agg(x.P,k))}${vs()}</div>`:''}<div style="font-size:11px;color:#667085;margin-top:4px">${esc(C.lD)} ${fv(k,agg(x.D,k))} · ${esc(C.lO)} ${fv(k,agg(x.O,k))}</div></td></tr></table></td>`).join('')}${'<td width="33%"></td>'.repeat(3-g.length)}</tr></table>`).join('')},
+ split(b,i,ed,x,F){const C=S.cfg,ks=ord(b.metrics);let s='';
+  if(has('identified')){const a=agg(x.D,'identified'),o=agg(x.O,'identified'),t=a+o;if(t>0){const pa=Math.round(a/t*100);s+=`<table ${T} style="margin-top:12px;border-radius:6px;overflow:hidden"><tr>${pa>0?`<td width="${pa}%" style="background:${C.cD};color:#fff;padding:9px 10px;font-size:12px;font-weight:bold;font-family:${F};white-space:nowrap">${pa>=18?esc(C.lD)+' '+pa+'%':''}</td>`:''}${pa<100?`<td style="background:${C.cO};color:#fff;padding:9px 10px;font-size:12px;font-weight:bold;text-align:right;font-family:${F};white-space:nowrap">${100-pa>=18?esc(C.lO)+' '+(100-pa)+'%':''}</td>`:''}</tr></table><p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">Share of identified overpayment</p>`}}
+  const card=(t,L,PL)=>`<table ${T} style="border:1px solid #e4e7ec;border-radius:8px"><tr><td style="padding:12px 14px 4px;font-family:${F}"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${tc(t)}"></span> <b style="font-size:15px;color:#101828">${esc(tl(t))}</b></td></tr>${ks.map(k=>`<tr><td style="padding:6px 14px;font-family:${F}"><table ${T}><tr><td style="font-size:13px;color:#475467">${M[k][0]}</td><td align="right" style="font-size:15px;font-weight:bold;color:#101828;white-space:nowrap">${fv(k,agg(L,k))}${x.cmp?`<div style="font-size:11px">${dlt(k,agg(L,k),agg(PL,k))}</div>`:''}</td></tr></table></td></tr>`).join('')}<tr><td style="height:8px;font-size:0">&nbsp;</td></tr></table>`;
+  return s+`<table ${T} style="margin-top:14px"><tr><td width="50%" valign="top" style="padding-right:6px">${card('DRG',x.D,x.PD)}</td><td width="50%" valign="top" style="padding-left:6px">${card('OP',x.O,x.PO)}</td></tr></table>${x.cmp?`<p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">Changes are against ${esc(S.cfg.cmpLabel)}.</p>`:''}`},
+ insights(b,i,ed,x,F){const C=S.cfg,auto=insights(x).slice(0,b.n||5),L=b.text?String(b.text).split('\n').map(s=>s.trim()).filter(Boolean):auto;
+  return`<table ${T} style="margin-top:12px"><tr><td style="border-left:4px solid ${C.accent};background:#fbfbfc;padding:6px 16px 6px 14px"><ul style="margin:8px 0;padding-left:18px;font-family:${F};font-size:15px;line-height:1.55;color:#1d2939"${ce(ed,'b.'+i+'.text')}>${(L.length?L:['Add a finding']).map(s=>`<li style="margin:0 0 8px">${esc(s)}</li>`).join('')}</ul></td></tr></table>`},
+ watch(b,i,ed,x,F){const C=S.cfg,W=x.L.map(c=>({c,r:flags(c,x,b)})).filter(w=>w.r.length).sort((p,q)=>q.r.length-p.r.length||q.c.identified-p.c.identified);
+  if(!W.length)return`<table ${T} style="margin-top:12px"><tr><td style="background:#ecfdf3;border-radius:8px;padding:14px 16px;font-family:${F};font-size:14px;color:#067647;font-weight:bold">All concepts in scope are within the review thresholds.</td></tr></table>`;
+  const sh=W.slice(0,b.n||8);
+  return`<table ${T} style="margin-top:10px;border-collapse:collapse;font-family:${F}">${sh.map(({c,r})=>`<tr><td style="padding:12px 0;border-bottom:1px solid #eaecf0;vertical-align:top"><table ${T}><tr><td style="vertical-align:top"><div style="font-size:14px;font-weight:bold;color:#101828;line-height:1.35">${pill(c.type)} <span${cellEd(ed,c.ri,'name')}>${esc(c.name)}</span></div><div style="font-size:12px;color:#667085;margin-top:3px">${[esc(c.id),esc(c.status),c.ym?'Live '+ymL(c.ym):''].filter(Boolean).join(' · ')}</div></td>${has('identified')?`<td align="right" style="vertical-align:top;font-size:14px;font-weight:bold;color:#101828;white-space:nowrap;padding-left:10px">${money(c.identified)}</td>`:''}</tr></table>${r.map(t=>`<div style="margin-top:6px;font-size:13px;color:#b42318"><span style="display:inline-block;width:7px;height:7px;border-radius:4px;background:#d92d20;margin-right:6px"></span>${esc(t)}</div>`).join('')}</td></tr>`).join('')}</table>${W.length>sh.length?`<p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">${W.length-sh.length} more flagged concept${W.length-sh.length>1?'s':''} not shown.</p>`:''}`},
+ top(b,i,ed,x,F){const k=has(b.metric)?b.metric:'identified';const L=[...filt(x.L,b.filter)].sort((p,q)=>q[k]-p[k]).slice(0,b.n||6);if(!L.length)return empty('No concepts match.');const mx=Math.max(...L.map(c=>Math.abs(c[k])),1e-9);
+  return`<table ${T} style="margin-top:10px">${L.map(c=>`<tr><td style="padding:8px 0 2px;font-family:${F}" colspan="2"><table ${T}><tr><td style="font-size:14px;color:#101828">${pill(c.type)} <span${cellEd(ed,c.ri,'name')}>${esc(c.name)}</span></td><td align="right" style="font-size:14px;font-weight:bold;color:#101828;white-space:nowrap;padding-left:8px">${fv(k,c[k])}${x.cmp&&b.delta?` <span style="font-size:11px">${cd(c,k,x)}</span>`:''}</td></tr></table></td></tr><tr><td colspan="2" style="padding:2px 0 6px">${bar(Math.max(1,Math.round(Math.abs(c[k])/mx*100)),tc(c.type),8)}</td></tr>`).join('')}</table>`},
+ table(b,i,ed,x,F){const C=S.cfg,cols=ord(b.cols).filter(k=>k!=='count'),sk=has(b.sort)?b.sort:'identified';const all=filt(x.L,b.filter),L=[...all].sort((p,q)=>q[sk]-p[sk]).slice(0,b.n||8);if(!L.length)return empty('No concepts match.');
+  const dc=x.cmp&&b.delta,tdS='padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:13px;text-align:right;vertical-align:top;white-space:nowrap';
+  const th=`<tr><th align="left" style="padding:8px;border-bottom:2px solid ${C.brand};font-size:12px;color:#475467;text-align:left">Concept</th>${cols.map(k=>`<th align="right" style="padding:8px;border-bottom:2px solid ${C.brand};font-size:12px;color:#475467;text-align:right;white-space:nowrap">${M[k][1]}</th>`).join('')}${dc?`<th align="right" style="padding:8px;border-bottom:2px solid ${C.brand};font-size:12px;color:#475467;text-align:right;white-space:nowrap">Change vs ${esc(C.cmpLabel)}</th>`:''}</tr>`;
+  const tr=L.map(c=>`<tr><td style="padding:10px 8px;border-bottom:1px solid #eaecf0;vertical-align:top"><div style="font-size:14px;font-weight:bold;color:#101828;line-height:1.35"${cellEd(ed,c.ri,'name')}>${esc(c.name)}</div><div style="font-size:12px;color:#667085;margin-top:3px">${[b.filter==='all'?pill(c.type):'',esc(c.id),esc(c.status),c.ym?'Live '+ymL(c.ym):''].filter(Boolean).join(' · ')}</div></td>${cols.map(k=>`<td align="right" style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:14px;color:#101828;text-align:right;vertical-align:top;white-space:nowrap">${fv(k,c[k])}</td>`).join('')}${dc?`<td align="right" style="${tdS}">${cd(c,sk,x)}</td>`:''}</tr>`).join('');
+  const PA=filt(x.P,b.filter);
+  const tot=b.total?`<tr><td style="padding:10px 8px;font-size:13px;font-weight:bold;color:#101828">Total · ${all.length} concept${all.length>1?'s':''}</td>${cols.map(k=>`<td align="right" style="padding:10px 8px;font-size:14px;font-weight:bold;color:${C.brand};text-align:right;white-space:nowrap">${fv(k,agg(all,k))}</td>`).join('')}${dc?`<td align="right" style="padding:10px 8px;font-size:13px;text-align:right;white-space:nowrap">${dlt(sk,agg(all,sk),agg(PA,sk))}</td>`:''}</tr>`:'';
+  return`<table ${T} style="margin-top:10px;border-collapse:collapse;font-family:${F}">${th}${tr}${tot}</table>${all.length>L.length?`<p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">Showing top ${L.length} of ${all.length} by ${M[sk][1].toLowerCase()}.</p>`:''}`},
+ spotlight(b,i,ed,x,F){const C=S.cfg,c=x.L.find(c=>c.name===b.concept)||[...x.L].sort((p,q)=>q.identified-p.identified)[0];if(!c)return empty('No concepts match.');
+  const auto=`${c.name}${c.ym?' went live in '+ymL(c.ym)+' and':''} has raised ${fv('queries',c.queries)} queries so far, with ${fv('findings',c.findings)} confirmed as overpayments${c.queries?' (a '+fv('hit',c.hit)+' hit rate)':''}.${has('identified')?' It accounts for '+money(c.identified)+' of identified overpayment.':''}`;
+  const st=['identified','findings','hit','recovered'].filter(has).slice(0,3);
+  return`<table ${T} style="margin-top:12px"><tr><td style="background:${mix(C.brand,.92)};border-radius:10px;padding:20px;font-family:${F}"><div>${pill(c.type)}${c.status?` <span style="font-size:12px;color:#475467">· ${esc(c.status)}</span>`:''}${c.id?` <span style="font-size:12px;color:#475467">· ${esc(c.id)}</span>`:''}</div><div style="font-size:21px;line-height:1.25;font-weight:bold;color:#101828;margin:8px 0 12px"${cellEd(ed,c.ri,'name')}>${esc(c.name)}</div><table ${T}><tr>${st.map(k=>`<td valign="top" width="${Math.floor(100/st.length)}%"><div style="font-size:22px;font-weight:bold;color:${C.brand}">${fv(k,c[k])}</div><div style="font-size:12px;color:#475467">${M[k][0]}</div>${x.cmp?`<div style="font-size:12px;margin-top:2px">${cd(c,k,x)}</div>`:''}</td>`).join('')}</tr></table><div style="font-size:15px;line-height:1.6;color:#344054;margin-top:14px;white-space:pre-line"${ce(ed,'b.'+i+'.text','Spotlight text')}>${esc(b.text||auto)}</div></td></tr></table>`},
+ trend(b,i,ed,x,F){const C=S.cfg,sh=S.book.find(s=>s.name===b.sheet);if(!sh)return empty('Upload a sheet with monthly figures, then choose it in the panel.');const xi=sh.hdr.indexOf(b.x),ys=(b.ys||[]).map(y=>sh.hdr.indexOf(y)).filter(j=>j>=0);if(xi<0||!ys.length)return empty('Choose the label and value columns in the panel.');
+  const cols=[C.cD,C.cO,C.accent,'#98a2b3'],rows=sh.rows.filter(r=>r[xi]!==''),tot=rows.map(r=>ys.reduce((a,j)=>a+(isNum(r[j])?toNum(r[j]):0),0)),mx=Math.max(...tot,1e-9),f=v=>b.money?money(v):fv('int',v);
+  return`<p style="margin:10px 0 4px;font-size:12px;color:#475467;font-family:${F}">${ys.map((j,n)=>`<span style="display:inline-block;width:10px;height:10px;background:${cols[n%4]};border-radius:2px"></span> ${esc(sh.hdr[j])}`).join(' &nbsp; ')}</p><table ${T} style="font-family:${F}">${rows.map((r,k)=>`<tr><td width="18%" style="padding:6px 8px 6px 0;font-size:13px;color:#344054;white-space:nowrap">${esc(lbl(r[xi]))}</td><td style="padding:6px 0"><table ${T}><tr>${ys.map((j,n)=>{const p=Math.round((isNum(r[j])?toNum(r[j]):0)/mx*100);return p>0?`<td width="${p}%" height="16" style="background:${cols[n%4]};font-size:0;line-height:0">&nbsp;</td>`:''}).join('')}<td style="font-size:0">&nbsp;</td></tr></table></td><td width="20%" align="right" style="padding:6px 0 6px 8px;font-size:13px;font-weight:bold;color:#101828;white-space:nowrap">${f(tot[k])}</td></tr>`).join('')}</table>`},
+ pipeline(b,i,ed,x,F){const C=S.cfg,st=[...new Set(x.L.map(c=>c.status||'Unspecified'))];if(!st.length)return empty('No concepts match.');const rk=s=>{const l=s.toLowerCase();return/prod|live/.test(l)?0:/pilot/.test(l)?1:/test|uat|valid/.test(l)?2:/dev|design|idea/.test(l)?3:4};st.sort((a,b)=>rk(a)-rk(b));const cnt=(s,t)=>x.L.filter(c=>(c.status||'Unspecified')===s&&(!t||c.type===t)).length,mx=Math.max(...st.map(s=>cnt(s)),1);
+  return`<table ${T} style="margin-top:10px;border-collapse:collapse;font-family:${F}"><tr><th align="left" style="padding:8px;border-bottom:2px solid ${C.brand};font-size:12px;color:#475467;text-align:left">Status</th><th align="right" style="padding:8px;border-bottom:2px solid ${C.brand};font-size:12px;color:#475467;text-align:right">${esc(C.lD)}</th><th align="right" style="padding:8px;border-bottom:2px solid ${C.brand};font-size:12px;color:#475467;text-align:right">${esc(C.lO)}</th><th width="34%" style="padding:8px;border-bottom:2px solid ${C.brand}"></th></tr>${st.map(s=>{const d=cnt(s,'DRG'),o=cnt(s,'OP'),t=cnt(s);return`<tr><td style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:14px;font-weight:bold;color:#101828">${esc(s)}</td><td align="right" style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:14px;color:#101828">${d}</td><td align="right" style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:14px;color:#101828">${o}</td><td style="padding:10px 8px;border-bottom:1px solid #eaecf0"><table ${T}><tr>${d?`<td width="${Math.round(d/mx*100)}%" height="10" style="background:${C.cD};font-size:0;line-height:0">&nbsp;</td>`:''}${o?`<td width="${Math.round(o/mx*100)}%" height="10" style="background:${C.cO};font-size:0;line-height:0">&nbsp;</td>`:''}<td style="font-size:0">&nbsp;</td></tr></table></td></tr>`}).join('')}</table>`},
+ notes(b,i,ed,x,F){const L=String(b.text||'').split('\n').map(s=>s.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean);return`<ul style="margin:10px 0 0;padding-left:20px;font-family:${F};font-size:15px;line-height:1.6;color:#344054"${ce(ed,'b.'+i+'.text')}>${(L.length?L:['']).map(s=>`<li style="margin:0 0 6px">${esc(s)}</li>`).join('')}</ul>`},
+ text(b,i,ed,x,F){return`<div style="margin-top:8px;font-family:${F};font-size:15px;line-height:1.6;color:#344054;white-space:pre-line"${ce(ed,'b.'+i+'.text','Text')}>${esc(b.text)}</div>`},
+ sheet(b,i,ed,x,F){const C=S.cfg,sh=S.book.find(s=>s.name===b.sheet);if(!sh)return empty('Choose a sheet in the panel.');const cs=(b.cols||[]).map(c=>sh.hdr.indexOf(c)).filter(j=>j>=0),rows=sh.rows.slice(0,b.n||10);const nc=cs.map(j=>rows.every(r=>isNum(r[j])||r[j]===''));const fc=(v,j)=>typeof v==='number'?(/(\$|amount|overpay|recover|paid|saving|identif)/i.test(sh.hdr[j])?money(v):NF({maximumFractionDigits:2}).format(v)):lbl(v);
+  return`<table ${T} style="margin-top:10px;border-collapse:collapse;font-family:${F}"><tr>${cs.map((j,n)=>`<th align="${nc[n]?'right':'left'}" style="padding:8px;border-bottom:2px solid ${C.brand};font-size:12px;color:#475467;text-align:${nc[n]?'right':'left'}">${esc(sh.hdr[j])}</th>`).join('')}</tr>${rows.map(r=>`<tr>${cs.map((j,n)=>`<td align="${nc[n]?'right':'left'}" style="padding:9px 8px;border-bottom:1px solid #eaecf0;font-size:14px;color:#101828;text-align:${nc[n]?'right':'left'}">${esc(fc(r[j],j))}</td>`).join('')}</tr>`).join('')}</table>`}
+};
+function build(ed){
+ const C=S.cfg,F=FONTS[C.font]||FONTS.sans,L=concepts(),cmp=cmpOn(),P=cmp?prevConcepts():[],x={L,D:L.filter(c=>c.type==='DRG'),O:L.filter(c=>c.type==='OP'),cmp,P,PD:P.filter(c=>c.type==='DRG'),PO:P.filter(c=>c.type==='OP'),pm:new Map(P.map(c=>[key(c),c]))};
+ const lite=mix(C.brand,.72);
+ let body='',first=true;
+ S.blocks.forEach((b,i)=>{if(!b.on)return;
+  if(b.type==='hero'){body+=R.hero(b,i,ed,x,F);first=false;return}
+  body+=`${first?'':`<tr><td style="padding:0 32px"><table ${T}><tr><td style="border-top:1px solid #eaecf0;font-size:0;line-height:0">&nbsp;</td></tr></table></td></tr>`}<tr><td style="padding:${first?30:22}px 32px 24px;font-family:${F}"><h2 style="margin:0;font-size:20px;line-height:1.3;color:#101828;font-family:${F}"${ce(ed,'b.'+i+'.title','Section title')}>${esc(b.title)}</h2>${b.note||ed?`<p style="margin:4px 0 0;font-size:14px;line-height:1.5;color:#475467"${ce(ed,'b.'+i+'.note','Add a note (optional)')}>${esc(b.note)}</p>`:''}${R[b.type](b,i,ed,x,F)}</td></tr>`;first=false});
+ const logo=C.logo?`<img src="${esc(C.logo)}" alt="" style="display:block;max-height:40px;max-width:160px;margin:0 0 10px;border:0">`:'';
+ return`<table ${T} style="background:#eceff3"><tr><td align="center" style="padding:24px 10px"><table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;background:#ffffff;border-collapse:collapse">
+<tr><td style="background:${C.brand};padding:22px 32px"><table ${T}><tr><td valign="bottom" style="font-family:${F}">${logo}<div style="font-size:22px;line-height:1.2;font-weight:bold;color:#ffffff"${ce(ed,'cfg.program','Programme')}>${esc(C.program)}</div><div style="font-size:14px;color:${lite};margin-top:2px"${ce(ed,'cfg.title','Newsletter name')}>${esc(C.title)}</div></td><td valign="bottom" align="right" style="font-family:${F};font-size:13px;line-height:1.5;color:${lite};white-space:nowrap"><div${ce(ed,'cfg.issue','Issue')}>${esc(C.issue)}</div><div${ce(ed,'cfg.date','Date')}>${esc(C.date)}</div></td></tr></table></td></tr>
+<tr><td style="background:${C.accent};height:4px;font-size:0;line-height:0">&nbsp;</td></tr>
+${body}
+<tr><td style="background:#f6f8fa;border-top:1px solid #e4e7ec;padding:24px 32px 28px;font-family:${F};font-size:12px;line-height:1.6;color:#667085;white-space:pre-line"${ce(ed,'cfg.footer','Footer')}>${esc(C.footer)}</td></tr>
+</table></td></tr></table>`;
+}
+const fullDoc=()=>`<!DOCTYPE html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(S.cfg.program+' – '+S.cfg.title)}</title></head><body style="margin:0;padding:0;background:#eceff3">\n${build(false)}\n</body></html>`;
+
+/* ---------- panel ---------- */
+function renderCfg(){for(const el of document.querySelectorAll('[data-c]')){if(document.activeElement===el)continue;const v=S.cfg[el.dataset.c];el.value=v??''}}
+function renderMap(){
+ $('m-cs').innerHTML=S.book.map(s=>`<option${s.name===S.cs?' selected':''}>${esc(s.name)}</option>`).join('');
+ const sh=sheet(),h=sh?sh.hdr:[];
+ $('maps').innerHTML=FIELDS.map(([f,l])=>`<label>${l}<select data-m="${f}"><option value="">Not in file</option>${h.map(x=>`<option${x===S.map[f]?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`).join('');
+ const all=concepts(true),L=concepts();const ot=all.filter(c=>c.type==='Other').length;
+ $('mstat').textContent=`${all.length} concepts found · ${L.length} in scope (${L.filter(c=>c.type==='DRG').length} ${S.cfg.lD}, ${L.filter(c=>c.type==='OP').length} ${S.cfg.lO})`+(ot?` · ${ot} with an unrecognised type`:'');
+}
+const metricBoxes=(i,o,sel,skip=[])=>`<div class="opts">${MK.filter(k=>has(k)&&!skip.includes(k)).map(k=>`<label class="chk"><input type="checkbox" data-b="${i}" data-o="${o}" data-multi value="${k}"${(sel||[]).includes(k)?' checked':''}> ${M[k][0]}</label>`).join('')}</div>`;
+const sel=(i,o,opts,v,l)=>`<label>${l}<select data-b="${i}" data-o="${o}">${opts.map(([a,t])=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const num=(i,o,v,l)=>`<label>${l}<input type="number" min="1" max="100" data-b="${i}" data-o="${o}" value="${+v||1}"></label>`;
+const dbox=(b,i)=>S.prev?`<label class="chk" style="align-self:end"><input type="checkbox" data-b="${i}" data-o="delta"${b.delta?' checked':''}> Show change vs ${esc(S.cfg.cmpLabel)}</label>`:'';
+const flt=()=>[['all','All concepts'],['DRG',S.cfg.lD+' only'],['OP',S.cfg.lO+' only']];
+const mopts=skip=>MK.filter(k=>has(k)&&!skip.includes(k)).map(k=>[k,M[k][0]]);
+function blockOpts(b,i){
+ const sh=S.book.find(s=>s.name===b.sheet),hd=sh?sh.hdr:[];
+ switch(b.type){
+  case'hero':return'<p class="small">Headline and introduction are under Look and text, or edit them in the preview.</p>';
+  case'kpis':return`<p class="small">Metrics to show</p>${metricBoxes(i,'metrics',b.metrics)}`;
+  case'split':return`<p class="small">Metrics to compare</p>${metricBoxes(i,'metrics',b.metrics)}`;
+  case'top':return`<div class="two">${sel(i,'metric',mopts(['count']),b.metric,'Rank by')}${sel(i,'filter',flt(),b.filter,'Concepts')}</div><div class="two">${num(i,'n',b.n,'How many')}${dbox(b,i)}</div>`;
+  case'table':return`<div class="two">${sel(i,'filter',flt(),b.filter,'Concepts')}${sel(i,'sort',mopts(['count']),b.sort,'Sort by (largest first)')}</div><div class="two">${num(i,'n',b.n,'Rows to show')}<label class="chk" style="align-self:end"><input type="checkbox" data-b="${i}" data-o="total"${b.total?' checked':''}> Total row</label></div>${dbox(b,i)}<p class="small">Columns</p>${metricBoxes(i,'cols',b.cols,['count'])}`;
+  case'insights':return`<div class="two">${num(i,'n',b.n,'Bullets (automatic)')}<button type="button" data-act="regen" data-i="${i}" style="align-self:end">Regenerate</button></div><p class="small">${b.text?'You have edited these bullets, so they no longer update with the data. Regenerate to rewrite them from the current figures.':'Written from the data each time it changes. Edit any bullet in the preview to make it your own.'}</p>`;
+  case'watch':return`<p class="small">Flag a concept when any rule below is true.</p><div class="two"><label>Hit rate below (%)<input type="number" min="0" max="100" data-b="${i}" data-o="hit" value="${b.hit}"></label><label>…once queries reach<input type="number" min="0" data-b="${i}" data-o="minQ" value="${b.minQ}"></label></div><div class="two"><label>Recovered below (%)<input type="number" min="0" max="100" data-b="${i}" data-o="rec" value="${b.rec}"></label><label>…after months live<input type="number" min="0" data-b="${i}" data-o="recAge" value="${b.recAge}"></label></div><div class="two"><label>Pilot or testing longer than (months)<input type="number" min="1" data-b="${i}" data-o="pilot" value="${b.pilot}"></label><label>Hit rate dropped by (pts, needs previous report)<input type="number" min="0" data-b="${i}" data-o="drop" value="${b.drop}"></label></div>${num(i,'n',b.n,'Concepts to show')}`;
+  case'spotlight':return sel(i,'concept',[['','Automatic (highest identified)']].concat(concepts().map(c=>[c.name,c.name])),b.concept,'Concept')+'<p class="small">Edit the spotlight text in the preview. Clear it to go back to the automatic summary.</p>';
+  case'trend':return`${sel(i,'sheet',[['','Choose a sheet']].concat(S.book.map(s=>[s.name,s.name])),b.sheet,'Sheet')}${sh?`${sel(i,'x',hd.map(h=>[h,h]),b.x,'Label column (months)')}<p class="small">Value columns (stacked)</p><div class="opts">${hd.filter(h=>h!==b.x).map(h=>`<label class="chk"><input type="checkbox" data-b="${i}" data-o="ys" data-multi value="${esc(h)}"${b.ys.includes(h)?' checked':''}> ${esc(h)}</label>`).join('')}</div><label class="chk"><input type="checkbox" data-b="${i}" data-o="money"${b.money?' checked':''}> Values are amounts</label>`:''}`;
+  case'pipeline':return'<p class="small">Counts concepts in scope by status and type.</p>';
+  case'notes':return`<label>Bullets, one per line<textarea id="bx-${i}" data-b="${i}" data-o="text">${esc(b.text)}</textarea></label>`;
+  case'text':return`<label>Text<textarea id="bx-${i}" data-b="${i}" data-o="text">${esc(b.text)}</textarea></label>`;
+  case'sheet':return`<div class="two">${sel(i,'sheet',S.book.map(s=>[s.name,s.name]),b.sheet,'Sheet')}${num(i,'n',b.n,'Rows to show')}</div><p class="small">Columns</p><div class="opts">${hd.map(h=>`<label class="chk"><input type="checkbox" data-b="${i}" data-o="cols" data-multi value="${esc(h)}"${b.cols.includes(h)?' checked':''}> ${esc(h)}</label>`).join('')}</div>`;
+ }return'';
+}
+function renderBlocks(){
+ const n=S.blocks.length;
+ $('blocks').innerHTML=S.blocks.map((b,i)=>`<div class="blk${b.on?'':' off'}" style="border-left-color:${BC[i%4]}">
+ <div class="top"><label class="chk"><input type="checkbox" data-b="${i}" data-o="on"${b.on?' checked':''}> ${BT[b.type]}</label><div class="mv"><button type="button" data-act="up" data-i="${i}" aria-label="Move up"${i?'':' disabled'}>&uarr;</button><button type="button" data-act="down" data-i="${i}" aria-label="Move down"${i<n-1?'':' disabled'}>&darr;</button><button type="button" data-act="del" data-i="${i}" aria-label="Remove section">&times;</button></div></div>
+ ${b.type!=='hero'?`<label>Title<input type="text" id="bt-${i}" data-b="${i}" data-o="title" value="${esc(b.title)}"></label>`:''}
+ ${blockOpts(b,i)}</div>`).join('');
+}
+function renderNL(){$('nl').innerHTML=build(true)}
+function renderAll(){renderCfg();renderMap();prevStat();renderBlocks();renderNL()}
+$('addType').innerHTML=Object.entries(BT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+
+/* panel events */
+const aside=document.querySelector('aside');
+function onPanel(e){
+ const el=e.target;
+ if(el.id==='m-cs'){S.cs=el.value;S.map=detect(sheet());fixRefs();renderAll();commit(true);return}
+ if(el.dataset.c){const k=el.dataset.c;S.cfg[k]=el.value;
+  if(k==='theme'&&THEMES[el.value])[S.cfg.brand,S.cfg.accent,S.cfg.cD,S.cfg.cO]=THEMES[el.value];
+  if(['brand','accent','cD','cO'].includes(k))S.cfg.theme='custom';
+  renderCfg();if(['scope','since','lD','lO'].includes(k)){renderMap();if(e.type==='change')renderBlocks()}renderNL();commit();return}
+ if(el.dataset.m){S.map[el.dataset.m]=el.value;fixRefs();renderMap();renderBlocks();renderNL();commit(true);return}
+ if(el.dataset.b){const b=S.blocks[+el.dataset.b],o=el.dataset.o;
+  if('multi' in el.dataset){const v=el.value;b[o]=el.checked?[...new Set([...(b[o]||[]),v])]:(b[o]||[]).filter(z=>z!==v)}
+  else if(el.type==='checkbox')b[o]=el.checked;
+  else if(el.type==='number'){const v=+el.value;b[o]=['hit','minQ','rec','recAge','drop'].includes(o)?Math.max(0,isFinite(v)?v:0):Math.max(1,v||1)}
+  else b[o]=el.value;
+  if(o==='on')el.closest('.blk').classList.toggle('off',!b.on);
+  if(o==='sheet'||o==='x'){fixRefs();renderBlocks()}
+  renderNL();commit();
+ }
+}
+aside.addEventListener('input',e=>{if(e.target.matches('input[type=text],textarea,input[type=number]'))onPanel(e)});
+aside.addEventListener('change',e=>{if(!e.target.matches('input[type=text],textarea,input[type=file]'))onPanel(e)});
+$('blocks').addEventListener('click',e=>{const bt=e.target.closest('[data-act]');if(!bt)return;const i=+bt.dataset.i,a=bt.dataset.act;
+ if(a==='regen'){S.blocks[i].text='';renderBlocks();renderNL();commit(true);toast('Findings rewritten from the data');return}
+ if(a==='del'){S.blocks.splice(i,1);toast('Section removed. Use Undo to bring it back')}else{const j=a==='up'?i-1:i+1;[S.blocks[i],S.blocks[j]]=[S.blocks[j],S.blocks[i]]}
+ renderBlocks();renderNL();commit(true)});
+$('addBtn').onclick=()=>{const b=nb($('addType').value);if(b.type==='sheet'){b.sheet=S.book[0]?.name||'';b.title=b.sheet}S.blocks.push(b);fixRefs();renderBlocks();renderNL();commit(true);toast('Section added at the end')};
+
+/* preview editing */
+$('nl').addEventListener('input',e=>{
+ const el=e.target.closest('[contenteditable]');if(!el)return;
+ if(el.dataset.k){const[a,b,c]=el.dataset.k.split('.');
+  if(a==='cfg'){S.cfg[b]=el.innerText.replace(/\n$/,'');renderCfg()}
+  else{const bl=S.blocks[+b];if(el.tagName==='UL')bl[c]=[...el.querySelectorAll('li')].map(li=>li.innerText.trim()).filter(Boolean).join('\n');else bl[c]=el.innerText.replace(/\n$/,'');const m=$((c==='title'?'bt-':'bx-')+b);if(m)m.value=bl[c]}}
+ else if(el.dataset.cell){const[ri,ci]=el.dataset.cell.split(',').map(Number);const sh=sheet();if(sh&&sh.rows[ri])sh.rows[ri][ci]=el.innerText.trim()}
+ commit();
+});
+$('nl').addEventListener('focusout',e=>{if(e.target.dataset?.cell)setTimeout(()=>{if(!document.activeElement?.isContentEditable){renderNL();renderBlocks()}},0)});
+$('nl').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.dataset?.cell||/cfg\.(program|title|issue|date|headline)|\.title$/.test(e.target.dataset?.k||''))){e.preventDefault();e.target.blur()}});
+
+/* file */
+async function loadFile(f){
+ if(!f)return;
+ try{
+  $('fname').textContent='Reading '+f.name+'…';
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+  const book=parse(wb);if(!book.length)throw new Error('empty');
+  commit(true);const keep=tpl();S.book=book;if(S.prev&&S.prev.sample)S.prev=null;
+  S.cs=book.some(s=>s.name===keep.cs)?keep.cs:[...book].sort((a,b)=>score(b)-score(a))[0].name;
+  applyTpl(keep);if(!S.cfg.since)S.cfg.since=defSince();
+  $('fname').textContent=`${f.name} · ${book.length} sheet${book.length>1?'s':''} loaded`;
+  renderAll();commit(true);toast('Report loaded. Check the data mapping');
+ }catch(err){$('fname').textContent='Could not read that file. Try .xlsx, .xls or .csv.'}
+}
+async function loadPrev(f){
+ if(!f)return;
+ try{
+  $('pname').textContent='Reading '+f.name+'…';
+  const book=parse(XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}));if(!book.length)throw new Error('empty');
+  commit(true);S.prev={name:f.name,book,sample:false};if(S.cfg.cmpLabel==='Nov'&&S.prev)S.cfg.cmpLabel='last month';
+  renderAll();commit(true);toast('Previous report loaded. Set the compare label');
+ }catch(err){$('pname').textContent='Could not read that file. Try .xlsx, .xls or .csv.'}
+}
+function prevStat(){const P=S.prev?prevConcepts():[];$('pname').textContent=S.prev?(S.prev.sample?'Comparing with sample previous-month data. ':'Comparing with '+S.prev.name+'. ')+`${P.length} matching concepts in scope.`:'No previous report: changes are hidden.';$('noprev').hidden=!S.prev}
+$('noprev').onclick=()=>{commit(true);S.prev=null;renderAll();commit(true);toast('Previous report removed')};
+[['drop','file',loadFile],['pdrop','pfile',loadPrev]].forEach(([d,inp,fn])=>{
+ $(inp).addEventListener('change',e=>{fn(e.target.files[0]);e.target.value=''});
+ const dz=$(d);
+ ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+ ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+ dz.addEventListener('drop',e=>fn(e.dataTransfer.files[0]));
+});
+$('logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>400000)return toast('Logo must be under 400 KB');const r=new FileReader();r.onload=()=>{S.cfg.logo=r.result;renderNL();commit(true)};r.readAsDataURL(f)});
+$('nologo').onclick=()=>{S.cfg.logo='';$('logo').value='';renderNL();commit(true)};
+
+/* template */
+async function clip(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+$('tcopy').onclick=async()=>{const t=JSON.stringify(tpl());if(await clip(t))toast('Settings copied');else{$('tpaste').value=t;$('tpaste').select();toast('Select and copy the text below')}};
+$('tapply').onclick=()=>{try{const t=JSON.parse($('tpaste').value);commit(true);applyTpl(t);renderAll();commit(true);toast('Settings applied')}catch(e){toast('Those settings could not be read')}};
+$('treset').onclick=()=>{commit(true);init();$('fname').textContent='Showing sample concept data until you upload a report.';renderAll();commit(true);toast('Reset. Use Undo to go back')};
+
+/* export */
+function plain(){const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;width:640px';d.innerHTML=build(false);document.body.appendChild(d);const t=d.innerText;d.remove();return t}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([build(false)],{type:'text/html'}),'text/plain':new Blob([plain()],{type:'text/plain'})})]);toast('Copied. Paste into a new Gmail or Outlook email')}
+ catch(e){openCode();toast('Copy the HTML code instead')}
+};
+function openCode(){$('dcode').value=fullDoc();try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}}
+$('code').onclick=openCode;
+$('dcopy').onclick=async()=>{if(await clip($('dcode').value))toast('HTML copied');else{$('dcode').select();toast('Press copy on your keyboard')}};
+$('dclose').onclick=()=>$('dlg').close();
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;$('main').dataset.v=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+
+/* boot */
+function migrate(){if((S.cfg.ver|0)>=2)return;const has2=t=>S.blocks.some(b=>b.type===t);
+ if(!has2('insights')){const k=S.blocks.findIndex(b=>b.type==='kpis');S.blocks.splice(k>=0?k+1:1,0,nb('insights'))}
+ if(!has2('watch')){let k=-1;S.blocks.forEach((b,j)=>{if(b.type==='table')k=j});S.blocks.splice(k>=0?k+1:S.blocks.length,0,nb('watch'))}
+ S.blocks.forEach(b=>{if((b.type==='table'||b.type==='top')&&b.delta==null)b.delta=true});
+ S.cfg.ver=2}
+function init(){S={cfg:defCfg(),book:sampleBook(),prev:{name:'sample',book:samplePrev(),sample:true},cs:'Concept performance',map:{},blocks:defBlocks()};S.map=detect(sheet());fixRefs();S.cfg.since=defSince()}
+function start(d){
+ if(d&&d.cfg&&d.book&&d.blocks){S=d;if(S.prev===undefined)S.prev=null}
+ else{init();const t=loadTpl();if(t){applyTpl(t);if(!S.cfg.since)S.cfg.since=defSince()}}
+ migrate();
+ last=JSON.stringify(S);renderAll();
+ window.claude?.hot?.snapshot?.(()=>S);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
