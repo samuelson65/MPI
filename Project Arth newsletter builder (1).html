@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Arth newsletter builder</title>
+<meta name="claude:search" content="A newsletter builder for Project Arth concept performance. Upload an Excel workbook of audit records (one sheet per client, with framework, selection month, selection reason, selections, audited claims, findings, overpayment and appeal columns); the tool combines the sheets, totals them by concept and framework, and works out hit rate, dollars per finding and dollars per audit. It lays them out as a professional email brief with key metrics, key findings, a DRG versus outpatient split, client breakdown, concept tables, a watchlist, a spotlight and a monthly trend. Filter by client, framework, month and concept, edit any text in place, and copy into Gmail or Outlook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#eceff4);--mut:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e2e3e6,#2a2f38);--pan:light-dark(#f5f5f3,#161a21);--can:light-dark(#e3e6ea,#1b1f27);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--ink);background:transparent;font-weight:600;cursor:pointer}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#111;color:#fff;padding:18px 20px 0}
+header .in{max-width:1440px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:16px}
+header h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800}
+header p{margin:4px 0 0;color:#c9ced8;font-size:15px}
+header .acts{display:flex;gap:8px;flex-wrap:wrap}
+header button{border-color:#fff;color:#fff}
+header button.pri{border-color:var(--blue)}
+.rail{display:flex;height:8px}.rail i{flex:1}
+</style>
+<header>
+ <div class="in">
+  <div><h1>Project Arth newsletter builder</h1><p>Turn the concept performance workbook into a polished DRG and outpatient brief.</p></div>
+  <div class="acts"><button id="undo" type="button">Undo</button><button id="code" type="button">HTML code</button><button id="copy" class="pri" type="button">Copy newsletter</button></div>
+ </div>
+ <div class="rail"><i style="background:var(--red)"></i><i style="background:var(--blue)"></i><i style="background:var(--amber)"></i><i style="background:var(--green)"></i></div>
+</header>
+
+<style>
+.tabs{display:none;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{max-width:1440px;margin:auto;display:grid;grid-template-columns:430px minmax(0,1fr);min-height:calc(100vh - 120px)}
+aside{background:var(--pan);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px}
+details.grp{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+details.grp>summary{min-height:52px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;cursor:pointer;list-style:none}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;border:3px solid var(--c,var(--blue))}
+details.grp[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+details.grp>div{padding-bottom:14px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+input[type=text],input[type=number],input[type=month],input[type=search],select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+input[type=color]{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:3px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.drop{border:2px dashed var(--blue);border-radius:12px;padding:18px;text-align:center;cursor:pointer;display:block;color:var(--ink);position:relative}
+.drop.over{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{display:block;font-size:17px}
+.small{font-size:13px;color:var(--mut);margin:0}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);font-weight:600;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--blue);flex:none}
+.blk{border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:10px;padding:12px;display:grid;gap:10px}
+.blk.off{opacity:.55}
+.blk .top{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.blk .top .mv{display:flex;gap:4px}
+.blk .top .mv button{min-height:36px;min-width:36px;padding:0;border-width:1px}
+.opts{display:flex;flex-wrap:wrap;gap:2px 14px}
+.opts .chk{font-size:14px;font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.row>label{flex:1}
+.fx{display:grid;gap:6px}
+.fxh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;color:var(--mut)}
+.fxh span{display:flex;gap:6px}
+.mini{min-height:32px;padding:0 10px;font-size:13px;border-width:1px;border-radius:16px}
+.fxl{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.fxl .chk{font-size:14px;font-weight:400}
+.stage{background:var(--can);padding:20px 12px 40px;overflow-x:auto}
+.stage .hint{max-width:660px;margin:0 auto 12px;font-size:14px;color:var(--mut)}
+#nl [contenteditable]{border-radius:3px;cursor:text}
+#nl [contenteditable]:hover{box-shadow:0 0 0 2px rgba(10,92,255,.35)}
+#nl [contenteditable]:empty::before{content:attr(data-ph);color:#98a2b3}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:24px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+dialog{border:0;border-radius:14px;padding:0;width:min(720px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog .in{padding:18px;display:grid;gap:12px}
+dialog h2{margin:0;font-size:24px}
+dialog textarea{min-height:300px;font:13px/1.4 ui-monospace,Menlo,monospace}
+@media(max-width:900px){.tabs{display:flex}main{grid-template-columns:minmax(0,1fr)}aside{border-right:0}main[data-v=setup] .stage,main[data-v=preview] aside{display:none}}
+</style>
+<div class="tabs" role="group" aria-label="View"><button type="button" data-tab="setup" aria-pressed="true">Setup</button><button type="button" data-tab="preview" aria-pressed="false">Preview</button></div>
+<main id="main" data-v="setup">
+ <aside>
+  <details class="grp" open style="--c:var(--blue)"><summary>Report file</summary><div>
+   <label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.ods"><b>Choose or drop the performance workbook</b><span class="small">Client sheets with the same columns (Humana, UNET, Cirrus, Cosmos…) are combined automatically.</span></label>
+   <p class="small" id="fname">Showing sample records until you upload a workbook.</p>
+   <label class="drop" id="pdrop" style="border-color:var(--green)"><input type="file" id="pfile" accept=".xlsx,.xls,.xlsm,.csv,.ods"><b>Previous report (optional)</b><span class="small">Only needed if this month's file doesn't include earlier months.</span></label>
+   <p class="small" id="pname"></p>
+   <div class="row"><button type="button" id="noprev">Remove previous report</button></div>
+  </div></details>
+
+  <details class="grp" open style="--c:var(--red)"><summary>Data mapping</summary><div>
+   <div class="fx"><div class="fxh">Sheets to combine</div><div class="fxl" id="sheets"></div></div>
+   <p class="small">Columns are matched automatically. Leave a field as "Not in file" if your workbook doesn't have it; sections that need it hide themselves.</p>
+   <div id="maps" class="two"></div>
+   <p class="small" id="mstat"></p>
+  </div></details>
+
+  <details class="grp" open style="--c:var(--amber)"><summary>Filters and period</summary><div>
+   <div class="two">
+    <label>Selection months<select id="c-period" data-c="period"><option value="all">All months</option><option value="latest">Latest month</option><option value="last3">Last 3 months</option><option value="ytd">Year to date</option><option value="custom">Custom range</option></select></label>
+    <label>Show changes<select id="c-cmp" data-c="cmp"><option value="1">Yes</option><option value="0">No</option></select></label>
+   </div>
+   <div class="two" id="custom"><label>From<select id="c-from" data-c="from"></select></label><label>To<select id="c-to" data-c="to"></select></label></div>
+   <label>Compare label<input type="text" id="c-cmpLabel" data-c="cmpLabel" placeholder="Automatic"></label>
+   <p class="small" id="cmpnote"></p>
+   <div class="two">
+    <label>Concepts<select id="c-scope" data-c="scope"><option value="all">All concepts in file</option><option value="new">Only new since…</option></select></label>
+    <label>First selected since<input type="month" id="c-since" data-c="since"></label>
+   </div>
+   <div id="fxs" style="display:grid;gap:12px"></div>
+  </div></details>
+
+  <details class="grp" style="--c:var(--green)"><summary>Look and text</summary><div>
+   <label>Colour theme<select id="c-theme" data-c="theme"><option value="teal">Teal and coral</option><option value="indigo">Indigo and jade</option><option value="graphite">Graphite and blue</option><option value="wine">Wine and gold</option><option value="custom">Custom</option></select></label>
+   <div class="two"><label>Main<input type="color" id="c-brand" data-c="brand"></label><label>Accent<input type="color" id="c-accent" data-c="accent"></label></div>
+   <div class="two"><label>DRG colour<input type="color" id="c-cD" data-c="cD"></label><label>Outpatient colour<input type="color" id="c-cO" data-c="cO"></label></div>
+   <div class="two"><label>DRG label<input type="text" id="c-lD" data-c="lD"></label><label>Outpatient label<input type="text" id="c-lO" data-c="lO"></label></div>
+   <div class="two"><label>Programme name<input type="text" id="c-program" data-c="program"></label><label>Newsletter name<input type="text" id="c-title" data-c="title"></label></div>
+   <div class="two"><label>Issue<input type="text" id="c-issue" data-c="issue"></label><label>Date<input type="text" id="c-date" data-c="date"></label></div>
+   <label>Headline<input type="text" id="c-headline" data-c="headline" placeholder="Leave blank for an automatic headline"></label>
+   <label>Introduction<textarea id="c-intro" data-c="intro"></textarea></label>
+   <label>Footer<textarea id="c-footer" data-c="footer"></textarea></label>
+   <div class="two">
+    <label>Currency<select id="c-cur" data-c="cur"><option value="$">$ US dollar</option><option value="₹">₹ Rupee</option><option value="€">€ Euro</option><option value="£">£ Pound</option><option value="">None</option></select></label>
+    <label>Amounts<select id="c-compact" data-c="compact"><option value="1">Short ($3.4M)</option><option value="0">Full ($3,420,000)</option></select></label>
+   </div>
+   <div class="two">
+    <label>Number style<select id="c-locale" data-c="locale"><option value="en-US">1,234,567 (US)</option><option value="en-IN">12,34,567 (India)</option><option value="en-GB">1,234,567 (UK)</option></select></label>
+    <label>Font<select id="c-font" data-c="font"><option value="sans">Arial</option><option value="system">System</option><option value="serif">Georgia</option><option value="modern">Trebuchet</option></select></label>
+   </div>
+   <label>Logo (optional)<input type="file" id="logo" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+   <div class="row"><button type="button" id="nologo">Remove logo</button></div>
+   <p class="small">Gmail may hide embedded logos; Outlook and Apple Mail show them.</p>
+  </div></details>
+
+  <details class="grp" open style="--c:var(--blue)"><summary>Sections</summary><div>
+   <div id="blocks" style="display:grid;gap:10px"></div>
+   <div class="row"><label>Add a section<select id="addType"></select></label><button type="button" id="addBtn">Add</button></div>
+  </div></details>
+
+  <details class="grp" style="--c:var(--ink)"><summary>Template</summary><div>
+   <p class="small">Settings, filters and renamed concepts are remembered in this browser and re-applied to next month's workbook when the column names match. Copy them to keep or share with your team.</p>
+   <div class="row"><button type="button" id="tcopy">Copy settings</button><button type="button" id="treset">Reset all</button></div>
+   <label>Paste settings<textarea id="tpaste" placeholder="Paste copied settings here"></textarea></label>
+   <div class="row"><button type="button" id="tapply">Apply settings</button></div>
+  </div></details>
+ </aside>
+
+ <section class="stage">
+  <p class="hint">Click any heading, note, finding or concept name in the newsletter to edit it.</p>
+  <div id="nl"></div>
+ </section>
+</main>
+
+<dialog id="dlg"><div class="in"><h2>Email HTML</h2><p class="small">Paste this into your email tool's HTML or code editor.</p><textarea id="dcode" readonly></textarea><div class="row"><button type="button" class="pri" id="dcopy">Copy code</button><button type="button" id="dclose">Close</button></div></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FONTS={sans:'Arial,Helvetica,sans-serif',serif:'Georgia,"Times New Roman",serif',modern:'"Trebuchet MS",Verdana,sans-serif',system:'-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif'};
+const THEMES={teal:['#0d5c63','#e8553d','#0d5c63','#e39b2d'],indigo:['#2b3990','#ef6b4a','#2b3990','#1a9e8f'],graphite:['#1f2933','#2f6fed','#2f6fed','#d6871a'],wine:['#6b1d3a','#c9a227','#6b1d3a','#3d7ea6']};
+const TKEY='arth.tpl.v1';
+
+/* Fields: key, label, exact header names (normalised), loose pattern */
+const FIELDS=[
+ ['name','Concept (selection reason)',['selectionreason','conceptname','concept','reason','description'],/reason|concept/],
+ ['type','Framework (DRG / OP)',['framework','concepttype','type','setting','claimtype','lob'],/framework|type/],
+ ['live','Selection month',['selectionmonth','month','period','golivemonth','golive','date'],/month|golive|period/],
+ ['client','Client',['clientname','client','payer','customer','account'],/client|payer/],
+ ['claims','Audited claims',['audited','audits','claimsaudited','claimsreviewed','reviewed'],/audit|review/],
+ ['initial','Initial selections',['initialselections','initialselection'],/initial/],
+ ['queries','Final selections',['finalselections','finalselection','selections','queries','queriesraised'],/finalselect|quer/],
+ ['findings','Findings',['finding','findings','confirmedfindings'],/confirm/],
+ ['identified','Identified OP amount',['opamount','overpayment','identifiedoverpayment','identifiedop','amount'],/opamount|overpay|identif/],
+ ['findingOp','OP with no appeal (Finding_OP)',['findingop'],/^findingop/],
+ ['appealOp','OP under appeal (Appeal_OP)',['appealop'],/^appealop/],
+ ['appeals','Appeals',['appeal','appeals'],/^appeals?$/],
+ ['overturns','Appeals overturned (AppealOT)',['appealot','appealoverturned','overturned','overturns'],/overturn/],
+ ['recovered','Recovered amount',['recovered','recoveredamount','recovery'],/recover|realiz|collect/],
+ ['status','Concept status',['status','stage','phase'],/^status/],
+ ['id','Concept ID',['conceptid','id','code'],/conceptid/],
+ ['hit','Hit rate column (fallback only)',['hitrate'],/hitrate/]];
+const DIMS=['name','type','live','client','status','id'];
+const SUMS=['claims','initial','queries','findings','identified','findingOp','appealOp','appeals','overturns','recovered'];
+/* Metrics: key -> [label, short label, kind] */
+const M={identified:['Identified OP','Identified OP','money'],findingOp:['OP with no appeal','No-appeal OP','money'],appealOp:['OP under appeal','OP in appeal','money'],recovered:['Recovered','Recovered','money'],recRate:['Recovery rate','Recovery','pct'],claims:['Audited claims','Audited','int'],initial:['Initial selections','Initial sel.','int'],queries:['Final selections','Final sel.','int'],selRate:['Final selection rate','Final sel. %','pct'],findings:['Findings','Findings','int'],hit:['Hit rate','Hit rate','pct'],perFinding:['¤ per finding','¤/Finding','money'],perAudit:['¤ per audit','¤/Audit','money'],appeals:['Appeals','Appeals','int'],appealRate:['Appeal rate','Appeal %','pct'],overturns:['Appeals overturned','Overturned','int'],otRate:['Overturn rate','Overturn %','pct'],count:['Concepts','Concepts','int']};
+const MK=Object.keys(M);
+const RATIO=['recRate','selRate','hit','perFinding','perAudit','appealRate','otRate','count'];
+const BAD=['appealOp','appeals','overturns','appealRate','otRate'];
+const ml=(k,i=0)=>M[k][i].replace('¤',S.cfg.cur||'$');
+const BT={hero:'Headline and intro',kpis:'Key metrics',insights:'Key findings (auto-written)',split:'DRG vs outpatient',breakdown:'Breakdown table (client, month…)',top:'Top concepts chart',table:'Concept table',watch:'Needs attention (watchlist)',spotlight:'Concept spotlight',trend:'Monthly trend chart',pipeline:'Status pipeline',notes:'Bullet notes',text:'Text paragraph',sheet:'Any sheet as a table'};
+const BC=['var(--blue)','var(--red)','var(--amber)','var(--green)'];
+let S,hist=[],last='';
+
+/* ---------- helpers ---------- */
+const nh=h=>String(h??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const hidx=(sh,name)=>{const n=nh(name);return n?sh.hdr.findIndex(h=>nh(h)===n):-1};
+const isNum=v=>typeof v==='number'||/^\s*-?[$₹€£]?\s*[\d,]+(\.\d+)?\s*%?\s*$/.test(String(v??''));
+const toNum=v=>typeof v==='number'?v:parseFloat(String(v).replace(/[,%\s$₹€£]/g,''))||0;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const p2=n=>String(n).padStart(2,'0');
+function toYM(v){
+ if(typeof v==='number'){if(v>=190001&&v<=210012&&v%100>=1&&v%100<=12)return Math.floor(v/100)+'-'+p2(v%100);if(v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)}return''}
+ const s=String(v??'').trim();let m=s.match(/^(\d{4})[-\/.](\d{1,2})/);if(m)return m[1]+'-'+p2(m[2]);
+ m=s.match(/^(\d{4})(\d{2})$/);if(m&&+m[2]>=1&&+m[2]<=12)return m[1]+'-'+m[2];
+ m=s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);if(m)return m[3]+'-'+p2(m[1]);
+ m=s.match(/^(\d{1,2})[-\/](\d{4})$/);if(m)return m[2]+'-'+p2(m[1]);
+ m=s.match(/^([a-z]{3})[a-z]*[\s\-',]+(\d{2,4})$/i);if(m){const i=MON.findIndex(x=>x.toLowerCase()===m[1].toLowerCase());if(i>=0)return(m[2].length===2?'20'+m[2]:m[2])+'-'+p2(i+1)}
+ return'';
+}
+const ymL=ym=>{const m=/^(\d{4})-(\d{2})$/.exec(ym||'');return m?MON[+m[2]-1]+' '+m[1]:''};
+const rangeL=w=>!w?'':w[0]===w[1]?ymL(w[0]):(w[0].slice(0,4)===w[1].slice(0,4)?MON[+w[0].slice(5)-1]:ymL(w[0]))+'–'+ymL(w[1]);
+const lbl=v=>{const y=toYM(v);return y?ymL(y):String(v??'')};
+const addM=(ym,n)=>{let[y,m]=ym.split('-').map(Number);m+=n;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+p2(m)};
+const span=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y2-y1)*12+m2-m1+1};
+function mix(h,w){const n=parseInt(String(h).slice(1),16)||0,f=x=>Math.round(x+(255-x)*w).toString(16).padStart(2,'0');return'#'+f(n>>16)+f(n>>8&255)+f(n&255)}
+const nf={};const NF=o=>{const k=S.cfg.locale+JSON.stringify(o);return nf[k]||(nf[k]=new Intl.NumberFormat(S.cfg.locale,o))};
+function money(v){const C=S.cfg,s=v<0?'-':'';v=Math.abs(v);if(C.compact==='1'&&v>=1000)return s+C.cur+NF({notation:'compact',maximumFractionDigits:v>=1e6?2:1}).format(v);return s+C.cur+NF({maximumFractionDigits:0}).format(v)}
+function fv(k,v){const t=M[k]?M[k][2]:'int';return t==='money'?money(v):t==='pct'?(v*100).toFixed(1)+'%':NF({maximumFractionDigits:0}).format(v)}
+const chunk=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n));return r};
+
+/* ---------- sample (made-up records) ---------- */
+function sampleBook(){
+ const CON=[['Sepsis clinical validation (DRG 871/872)','DRG','2026-07',150,.34,7200],['Acute respiratory failure MCC validation','DRG','2026-08',120,.38,6400],['Malnutrition severity validation','DRG','2026-08',95,.29,4800],['Encephalopathy secondary diagnosis','DRG','2026-09',80,.27,5300],['Post-acute care transfer DRG','DRG','2026-07',60,.52,4300],['30-day readmission, same DRG','DRG','2026-10',70,.21,8100],['Mechanical ventilation 96+ hours','DRG','2026-11',30,.31,7500],['Short-stay inpatient (two-midnight rule)','DRG','2026-04',110,.30,5900],['Modifier 25 with same-day procedure','OP','2026-07',420,.41,980],['Units above MUE limits','OP','2026-08',380,.45,1440],['J-code drug units and wastage (JW)','OP','2026-09',150,.44,4200],['NCCI procedure-to-procedure bundling','OP','2026-09',500,.24,790],['Observation hours over 48','OP','2026-10',90,.33,2700],['High-level E/M (99215) outliers','OP','2026-11',230,.19,1300],['Duplicate claims across settings','OP','2026-08',190,.49,1220],['3-day payment window services','OP','2026-05',260,.42,1550]];
+ const CL=[['Humana',1.3],['UNET',1],['Cirrus',.6],['Cosmos',.8]];
+ const H=['clientname','framework','selectionmonth','selectionreason','initial_selections','final_selections','finalselectionpct','Audited','Finding','Hitrate','Finding_OP','Appeal_OP','Op_Amount','Appeal','AppealOT','$/Finding','$/Audit'];
+ let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+ const months=[];for(let m=4;m<=11;m++)months.push('2026-'+p2(m));
+ return CL.map(([cl,f])=>({name:cl,hdr:H,rows:CON.flatMap(([n,t,l,b,h,a])=>months.filter(m=>m>=l).map((m,k)=>{const ramp=Math.min(1,(k+1)/3),au=Math.max(1,Math.round(b*f*ramp*(.8+.4*r()))),fin=Math.round(au*(1.1+.2*r())),ini=Math.round(fin*(2+.8*r())),fd=Math.round(au*h*(.8+.4*r())),op=Math.round(fd*a*(.8+.4*r())),ap=Math.round(fd*.22*r()),ot=Math.round(ap*.4*r()),apo=fd?Math.round(op*ap/fd):0;return[cl,t,m,n,ini,fin,+(fin/ini).toFixed(3),au,fd,+(fd/au).toFixed(3),op-apo,apo,op,ap,ot,fd?Math.round(op/fd):0,Math.round(op/au)]}))}));
+}
+function defCfg(){const t=THEMES.teal;return{theme:'teal',brand:t[0],accent:t[1],cD:t[2],cO:t[3],program:'Project Arth',title:'New Concepts Performance Brief',issue:'Issue 12',date:new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'}),headline:'',intro:'This issue tracks how the new concepts are performing across DRG and outpatient claims: how many claims were selected and audited, how many audits turned into findings, and how much overpayment those findings identified.',footer:'Identified amounts are potential overpayments pending provider response and may change after appeals.\nProject Arth · Payment Integrity Analytics. Reply to this email with questions or concept ideas.',cur:'$',compact:'1',locale:'en-US',font:'sans',scope:'all',since:'',lD:'DRG',lO:'Outpatient',logo:'',cmp:'1',cmpLabel:'',period:'all',from:'',to:'',fx:{client:[],type:[],reason:[]},ver:3}}
+function nb(type,o={}){const d={hero:{title:''},kpis:{title:'At a glance',metrics:['identified','findings','hit','perFinding','perAudit','claims']},split:{title:'DRG vs outpatient',note:'Share of identified overpayment and how each side is performing.',metrics:['identified','findings','claims','hit','perFinding']},breakdown:{title:'Performance by client',dim:'client',cols:['claims','findings','hit','identified'],sort:'identified',n:10,total:true,delta:true},top:{title:'Top concepts by identified OP',metric:'identified',filter:'all',n:6,delta:true},table:{title:'Concept table',filter:'all',sort:'identified',n:8,cols:['findings','hit','perFinding','identified'],total:true,delta:true},insights:{title:'Key findings',text:'',n:5},watch:{title:'Needs attention',note:'Concepts outside the review thresholds set for this issue.',hit:25,minQ:50,ot:35,minA:10,rec:25,recAge:2,pilot:3,drop:5,n:8},spotlight:{title:'Concept spotlight',concept:'',text:''},trend:{title:'Identified OP by selection month',src:'data',metric:'identified',n:12,sheet:'',x:'',ys:[],money:true},pipeline:{title:'Concept pipeline',note:'Where every concept in scope sits today.'},notes:{title:'Next steps',text:'Expand sepsis validation to the remaining clients in January\nReview low hit-rate concepts with the coding team\nTrack appeal outcomes on the new outpatient concepts'},text:{title:'From the team',text:'Write a short update here.'},sheet:{title:'Sheet',sheet:'',cols:[],n:10}}[type];return Object.assign({type,on:true,note:''},JSON.parse(JSON.stringify(d)),o)}
+function defBlocks(){return[nb('hero'),nb('kpis'),nb('insights'),nb('split'),nb('breakdown'),nb('top'),nb('table',{title:'DRG concepts',note:'Inpatient clinical validation and DRG coding concepts.',filter:'DRG'}),nb('table',{title:'Outpatient concepts',note:'Outpatient coding, units and billing-rule concepts.',filter:'OP'}),nb('watch'),nb('spotlight'),nb('trend'),nb('notes')]}
+
+/* ---------- mapping ---------- */
+function detectHdr(hdr){
+ const m={},used=new Set(),bad=h=>/[$\/%]|pct|percent/i.test(h);
+ FIELDS.forEach(([f,,ex])=>{const i=hdr.findIndex((h,j)=>!used.has(j)&&ex.includes(nh(h))&&(f==='hit'||!bad(h)));if(i>=0){used.add(i);m[f]=hdr[i]}});
+ FIELDS.forEach(([f,,,re])=>{if(m[f])return;const i=hdr.findIndex((h,j)=>!used.has(j)&&re.test(nh(h))&&(f==='hit'||!bad(h)));if(i>=0){used.add(i);m[f]=hdr[i]}});
+ if(!m.name){const sh0=null;}
+ FIELDS.forEach(([f])=>{if(!m[f])m[f]=''});return m}
+const score=sh=>Object.values(detectHdr(sh.hdr)).filter(Boolean).length;
+function autoSheets(book){if(!book.length)return[];const best=[...book].sort((a,b)=>score(b)-score(a))[0],bm=detectHdr(best.hdr);if(!bm.name)return[best.name];return book.filter(s=>hidx(s,bm.name)>=0&&score(s)>=Math.max(3,score(best)-2)).map(s=>s.name)}
+function unionHdr(){const seen=new Set(),out=[];S.book.filter(s=>S.sheets.includes(s.name)).forEach(s=>s.hdr.forEach(h=>{const n=nh(h);if(n&&!seen.has(n)){seen.add(n);out.push(h)}}));return out}
+function remap(keep){const u=unionHdr(),d=detectHdr(u),m={};FIELDS.forEach(([f])=>{const v=keep?.[f];m[f]=v&&u.some(h=>nh(h)===nh(v))?u.find(h=>nh(h)===nh(v)):(keep&&f in keep&&keep[f]===''?'':d[f])});S.map=m}
+const has=k=>{const H=f=>!!S.map[f];return({identified:H('identified'),findingOp:H('findingOp'),appealOp:H('appealOp'),recovered:H('recovered'),recRate:H('recovered')&&H('identified'),claims:H('claims'),initial:H('initial'),queries:H('queries'),selRate:H('queries')&&H('initial'),findings:H('findings'),hit:(H('findings')&&H('claims'))||H('hit'),perFinding:H('identified')&&H('findings'),perAudit:H('identified')&&H('claims'),appeals:H('appeals'),appealRate:H('appeals')&&H('findings'),overturns:H('overturns'),otRate:H('overturns')&&H('appeals'),count:true,live:H('live'),status:H('status'),client:true})[k]};
+
+/* ---------- records and aggregation ---------- */
+function normType(v){const s=String(v??'').toLowerCase().trim();if(/drg|inpatient|^ip\b|\bip$|facility in/.test(s))return'DRG';if(/out|^op\b|\bop$|opps|apc|asc|ambulatory|professional/.test(s))return'OP';return'Other'}
+function records(book,names){
+ const out=[];
+ book.filter(s=>names.includes(s.name)).forEach(sh=>{const I={};FIELDS.forEach(([f])=>I[f]=S.map[f]?hidx(sh,S.map[f]):-1);if(I.name<0)return;
+  sh.rows.forEach(r=>{const g=f=>I[f]>=0?r[I[f]]:'';const name=String(g('name')??'').trim();if(!name||/^(grand\s*)?total/i.test(name))return;
+   const o={name,type:normType(g('type')),client:(I.client>=0?String(g('client')??'').trim():'')||sh.name,ym:toYM(g('live')),status:String(g('status')??'').trim(),id:String(g('id')??'').trim(),hs:0,hn:0};
+   SUMS.forEach(f=>{const v=g(f);o[f]=v!==''&&isNum(v)?toNum(v):0});
+   const h=g('hit');if(I.hit>=0&&h!==''&&isNum(h)){let x=toNum(h);if(x>1)x/=100;o.hs=x;o.hn=1}
+   o.key=o.type+'|'+name.toLowerCase();out.push(o)})});
+ return out}
+function tot(list){const o={hs:0,hn:0},ks=new Set();SUMS.forEach(f=>o[f]=0);list.forEach(x=>{SUMS.forEach(f=>o[f]+=x[f]||0);o.hs+=x.hs||0;o.hn+=x.hn||0;ks.add(x.key)});o.n=ks.size;return o}
+function val(t,k){switch(k){
+ case'hit':return t.claims&&S.map.claims&&S.map.findings?t.findings/t.claims:(t.hn?t.hs/t.hn:0);
+ case'selRate':return t.initial?t.queries/t.initial:0;
+ case'perFinding':return t.findings?t.identified/t.findings:0;
+ case'perAudit':return t.claims?t.identified/t.claims:0;
+ case'appealRate':return t.findings?t.appeals/t.findings:0;
+ case'otRate':return t.appeals?t.overturns/t.appeals:0;
+ case'recRate':return t.identified?t.recovered/t.identified:0;
+ case'count':return t.n;
+ default:return t[k]||0}}
+const agg=(L,k)=>val(tot(L),k);
+function group(recs,first){const m=new Map();recs.forEach(r=>{let c=m.get(r.key);if(!c){c={key:r.key,raw:r.name,name:S.alias[r.key]||r.name,type:r.type,id:r.id,status:r.status,ym:first[r.key]||'',cl:new Set(),hs:0,hn:0};SUMS.forEach(f=>c[f]=0);m.set(r.key,c)}SUMS.forEach(f=>c[f]+=r[f]);c.hs+=r.hs;c.hn+=r.hn;c.cl.add(r.client);if(!c.id&&r.id)c.id=r.id;if(r.status)c.status=r.status});
+ return[...m.values()].map(c=>{c.n=1;c.nc=c.cl.size;RATIO.forEach(k=>c[k]=val(c,k));return c})}
+function win(months){const C=S.cfg;if(!months.length)return null;const last=months.at(-1);switch(C.period){case'latest':return[last,last];case'last3':return[months[Math.max(0,months.length-3)],last];case'ytd':return[last.slice(0,4)+'-01',last];case'custom':{let a=C.from||months[0],b=C.to||last;if(a>b)[a,b]=[b,a];return[a,b]}default:return[months[0],last]}}
+function priorWin(w,months){const C=S.cfg;let pw;if(C.period==='all'||C.period==='ytd')pw=[w[0],addM(w[1],-1)];else{const n=span(w[0],w[1]);pw=[addM(w[0],-n),addM(w[0],-1)]}if(pw[1]<pw[0]||!months.some(m=>m>=pw[0]&&m<=pw[1]))return null;return pw}
+const prevNames=()=>S.prev?S.prev.book.filter(s=>hidx(s,S.map.name)>=0).map(s=>s.name):[];
+function ctx(){
+ const C=S.cfg,all=records(S.book,S.sheets),first={};
+ const prevAll=S.prev?records(S.prev.book,prevNames()):[];
+ [...all,...prevAll].forEach(r=>{if(r.ym&&(!first[r.key]||r.ym<first[r.key]))first[r.key]=r.ym});
+ const fx=C.fx||{},ex=(d,v)=>(fx[d]||[]).includes(v);
+ const dimOK=r=>!ex('client',r.client)&&!ex('type',r.type)&&!ex('reason',r.name);
+ const scoped=C.scope==='new'&&has('live')&&C.since;
+ const scopeOK=r=>!scoped||(first[r.key]&&first[r.key]>=C.since);
+ const base=all.filter(r=>dimOK(r)&&scopeOK(r));
+ const months=[...new Set(base.map(r=>r.ym).filter(Boolean))].sort();
+ const w=has('live')?win(months):null,inW=(r,ww)=>!ww||(r.ym&&r.ym>=ww[0]&&r.ym<=ww[1]);
+ const cur=base.filter(r=>inW(r,w)),L=group(cur,first);
+ let pcur=[],pw=null,plabel='',src='';
+ if(C.cmp!=='0'){
+  if(S.prev){const pb=prevAll.filter(r=>dimOK(r)&&scopeOK(r)),pm=[...new Set(pb.map(r=>r.ym).filter(Boolean))].sort();pw=has('live')?win(pm):null;pcur=pb.filter(r=>inW(r,pw));plabel=pw?rangeL(pw):'previous report';src='file'}
+  else if(w){pw=priorWin(w,months);if(pw){pcur=base.filter(r=>inW(r,pw));plabel=rangeL(C.period==='all'||C.period==='ytd'?[pw[1],pw[1]]:pw);src='same'}}
+ }
+ if(C.cmpLabel)plabel=C.cmpLabel;
+ const P=group(pcur,first),cmp=pcur.length>0;
+ const byM=new Map();base.forEach(r=>{if(!r.ym)return;if(!byM.has(r.ym))byM.set(r.ym,[]);byM.get(r.ym).push(r)});
+ return{all,base,cur,L,D:L.filter(c=>c.type==='DRG'),O:L.filter(c=>c.type==='OP'),cmp,P,PD:P.filter(c=>c.type==='DRG'),PO:P.filter(c=>c.type==='OP'),pm:new Map(P.map(c=>[c.key,c])),pcur,pw,plabel,src,w,months,first,byM,scoped}
+}
+function defSince(){const all=records(S.book,S.sheets);const ms=[...new Set(all.map(r=>r.ym).filter(Boolean))].sort();return ms.length?addM(ms.at(-1),-4):''}
+
+/* ---------- parse ---------- */
+function parse(wb){
+ return wb.SheetNames.map(n=>{
+  let a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true,blankrows:false});
+  a=a.map(r=>r.map(v=>v instanceof Date?v.getFullYear()+'-'+p2(v.getMonth()+1)+'-'+p2(v.getDate()):(typeof v==='string'?v.trim():v))).filter(r=>r.some(v=>v!==''));
+  if(!a.length)return null;
+  let hi=0;for(let i=0;i<Math.min(10,a.length);i++){if(a[i].filter(v=>typeof v==='string'&&v&&!isNum(v)).length>=3){hi=i;break}}
+  a=a.slice(hi);
+  const w=Math.max(...a.map(r=>r.length));
+  let hdr=a[0].concat(Array(w-a[0].length).fill('')).map((h,i)=>String(h).trim()||'Column '+(i+1));
+  hdr=hdr.map((h,i)=>hdr.indexOf(h)<i?h+' ('+(i+1)+')':h);
+  const rows=a.slice(1,60001).map(r=>{const x=r.slice(0,w);while(x.length<w)x.push('');return x});
+  const keep=hdr.map((h,i)=>!/^Column \d+$/.test(h)||rows.some(r=>r[i]!==''));
+  return{name:n,hdr:hdr.filter((_,i)=>keep[i]),rows:rows.map(r=>r.filter((_,i)=>keep[i]))};
+ }).filter(Boolean);
+}
+
+/* ---------- template ---------- */
+const tpl=()=>({cfg:S.cfg,sheets:S.sheets,map:S.map,alias:S.alias,blocks:S.blocks});
+function saveTpl(){try{localStorage.setItem(TKEY,JSON.stringify(tpl()))}catch(e){}}
+function loadTpl(){try{return JSON.parse(localStorage.getItem(TKEY)||'null')}catch(e){return null}}
+function applyTpl(t){if(!t)return;
+ if(t.cfg){S.cfg=Object.assign(defCfg(),t.cfg);S.cfg.ver=t.cfg.ver|0;S.cfg.fx=Object.assign({client:[],type:[],reason:[]},t.cfg.fx||{})}
+ if(Array.isArray(t.blocks)&&t.blocks.length)S.blocks=t.blocks.filter(b=>BT[b.type]).map(b=>Object.assign(nb(b.type),b));
+ const sh=(t.sheets||[]).filter(n=>S.book.some(s=>s.name===n));S.sheets=sh.length?sh:autoSheets(S.book);
+ if(t.alias)S.alias=Object.assign({},t.alias);
+ remap(t.map);migrate();fixRefs()}
+function migrate(){
+ if(!S.alias)S.alias={};if(!S.sheets||!S.sheets.length)S.sheets=autoSheets(S.book);
+ S.cfg=Object.assign(defCfg(),S.cfg);S.cfg.fx=Object.assign({client:[],type:[],reason:[]},S.cfg.fx||{});
+ const v=S.cfg.ver|0;if(v>=3)return;
+ const D=defBlocks(),find=t=>D.find(b=>b.type===t);
+ S.blocks=S.blocks.map(b=>{b=Object.assign(nb(b.type),b);
+  if(b.type==='kpis'||b.type==='split')b.metrics=[...find(b.type).metrics];
+  if(b.type==='table')b.cols=[...nb('table').cols];
+  if(b.sort==='avg'||b.metric==='avg'){b.sort=b.sort==='avg'?'perFinding':b.sort;b.metric=b.metric==='avg'?'perFinding':b.metric}
+  if(b.type==='trend'&&!S.book.some(s=>s.name===b.sheet))b.src='data';
+  if(b.type==='pipeline'&&!has('status'))b.on=false;
+  return b});
+ if(!S.blocks.some(b=>b.type==='insights')){const k=S.blocks.findIndex(b=>b.type==='kpis');S.blocks.splice(k>=0?k+1:1,0,nb('insights'))}
+ if(!S.blocks.some(b=>b.type==='watch')){let k=-1;S.blocks.forEach((b,j)=>{if(b.type==='table')k=j});S.blocks.splice(k>=0?k+1:S.blocks.length,0,nb('watch'))}
+ if(!S.blocks.some(b=>b.type==='breakdown')){const k=S.blocks.findIndex(b=>b.type==='split');S.blocks.splice(k>=0?k+1:2,0,nb('breakdown'))}
+ S.cfg.scope='all';S.cfg.cmpLabel='';S.cfg.ver=3}
+function fixRefs(){
+ S.blocks.forEach(b=>{
+  if(b.type==='trend'&&b.src==='sheet'){let sh=S.book.find(s=>s.name===b.sheet);if(!sh){b.src='data';return}if(!sh.hdr.includes(b.x))b.x=sh.hdr[0];b.ys=(b.ys||[]).filter(y=>sh.hdr.includes(y));if(!b.ys.length)b.ys=sh.hdr.filter((h,i)=>h!==b.x&&sh.rows.some(r=>isNum(r[i])&&r[i]!=='')).slice(0,3)}
+  if(b.type==='sheet'){let sh=S.book.find(s=>s.name===b.sheet);if(!sh){sh=S.book[0];b.sheet=sh?.name||''}if(sh){b.cols=(b.cols||[]).filter(c=>sh.hdr.includes(c));if(!b.cols.length)b.cols=sh.hdr.slice(0,5)}}
+ });
+}
+
+/* ---------- history ---------- */
+let ct;
+const snap=()=>JSON.stringify(tpl());
+function commit(now){clearTimeout(ct);const go=()=>{const j=snap();if(j!==last){if(last)hist.push(last);if(hist.length>40)hist.shift();last=j;saveTpl()}};now?go():ct=setTimeout(go,600)}
+$('undo').onclick=()=>{commit(true);if(!hist.length)return toast('Nothing to undo');const t=JSON.parse(hist.pop());S.cfg=t.cfg;S.sheets=t.sheets;S.map=t.map;S.alias=t.alias||{};S.blocks=t.blocks;last=snap();renderAll();saveTpl();toast('Undone')};
+
+/* ---------- newsletter ---------- */
+const ce=(ed,k,ph='')=>ed?` contenteditable="true" data-k="${k}" data-ph="${esc(ph)}"`:'';
+const aEd=(ed,c)=>ed?` contenteditable="true" data-alias="${esc(c.key)}"`:'';
+const T='role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
+const tl=t=>t==='DRG'?S.cfg.lD:t==='OP'?S.cfg.lO:'Other';
+const tc=t=>t==='DRG'?S.cfg.cD:t==='OP'?S.cfg.cO:'#667085';
+const pill=t=>`<span style="display:inline-block;padding:2px 8px;border-radius:10px;background:${mix(tc(t),.86)};color:${tc(t)};font-size:11px;font-weight:bold;line-height:16px">${esc(tl(t))}</span>`;
+const bar=(p,col,h=10)=>`<table ${T}><tr>${p>0?`<td width="${p}%" height="${h}" style="background:${col};font-size:0;line-height:0;border-radius:2px">&nbsp;</td>`:''}${p<100?`<td height="${h}" style="background:#eef1f5;font-size:0;line-height:0">&nbsp;</td>`:''}</tr></table>`;
+const empty=m=>`<p style="margin:8px 0 0;font-size:14px;color:#667085">${m}</p>`;
+const thS=a=>`padding:8px;border-bottom:2px solid ${S.cfg.brand};font-size:12px;color:#475467;text-align:${a};white-space:nowrap`;
+const ord=a=>MK.filter(k=>(a||[]).includes(k)&&has(k));
+function dlt(k,a,b){if(b==null)return'';const t=M[k][2],d=a-b;if(Math.abs(d)<(t==='pct'?0.0005:t==='money'?0.5:1e-9))return'<span style="color:#667085">No change</span>';const up=d>0,good=BAD.includes(k)?!up:up,v=t==='pct'?(Math.abs(d)*100).toFixed(1)+' pts':t==='money'?money(Math.abs(d)):NF({maximumFractionDigits:0}).format(Math.abs(d));return`<span style="color:${good?'#067647':'#b42318'};font-weight:bold">${up?'&#9650;':'&#9660;'} ${v}</span>`}
+const vs=x=>` <span style="color:#667085;font-weight:normal">vs ${esc(x.plabel)}</span>`;
+function cd(c,k,x){const p=x.pm.get(c.key);return p?dlt(k,c[k],p[k]):`<span style="color:${S.cfg.accent};font-weight:bold">New</span>`}
+const filt=(L,f)=>f==='all'?L:L.filter(c=>c.type===f);
+const perTxt=x=>x.w&&S.cfg.period!=='all'?rangeL(x.w):'';
+function autoHead(x){const C=S.cfg,n=x.L.length;if(!n)return'No concepts match the current filters';const p=perTxt(x),nw=x.scoped?'new ':'';let tr='';if(x.cmp&&has('identified')){const a=agg(x.L,'identified'),b=agg(x.P,'identified');if(b>0)tr=`, ${a>=b?'up':'down'} ${Math.abs((a-b)/b*100).toFixed(0)}% vs ${x.plabel}`}
+ return has('identified')?`${money(agg(x.L,'identified'))} in identified overpayments from ${n} ${nw}concept${n>1?'s':''}${p?' in '+p:''}${tr}`:`${n} ${nw}concept${n>1?'s':''} across ${C.lD} and ${C.lO}${p?' in '+p:''}`}
+function flags(c,x,b){const r=[],age=(()=>{const m=/^(\d{4})-(\d{2})$/.exec(c.ym||'');if(!m)return null;const e=(x.w?x.w[1]:x.months.at(-1))||'';const n=/^(\d{4})-(\d{2})$/.exec(e);return n?(+n[1]-+m[1])*12+(+n[2]-+m[2]):null})();
+ if(has('hit')&&(!has('claims')||c.claims>=b.minQ)&&c.hit<b.hit/100)r.push(`Hit rate ${fv('hit',c.hit)}, below ${b.hit}%`);
+ if(has('otRate')&&c.appeals>=b.minA&&c.otRate>b.ot/100)r.push(`${fv('otRate',c.otRate)} of appeals overturned, above ${b.ot}%`);
+ if(has('recRate')&&age!=null&&age>=b.recAge&&c.recRate<b.rec/100)r.push(`Only ${fv('recRate',c.recRate)} recovered after ${age} month${age>1?'s':''}`);
+ if(has('status')&&/pilot|test|uat/i.test(c.status)&&age!=null&&age>=b.pilot)r.push(`In ${c.status.toLowerCase()} for ${age} months`);
+ if(x.cmp&&has('hit')){const p=x.pm.get(c.key);if(p&&(!has('claims')||p.claims>=b.minQ)&&(p.hit-c.hit)*100>=b.drop)r.push(`Hit rate down ${((p.hit-c.hit)*100).toFixed(1)} pts vs ${x.plabel}`)}
+ return r}
+function insights(x){const C=S.cfg,L=x.L,out=[];if(!L.length)return out;const I=agg(L,'identified');
+ if(x.cmp&&has('identified')){const p=agg(x.P,'identified'),d=I-p;let lead=null,ld=0;L.forEach(c=>{const q=x.pm.get(c.key),dd=c.identified-(q?q.identified:0);if(dd>ld){ld=dd;lead=c}});if(p>0)out.push(`Identified OP ${d>=0?'rose':'fell'} by ${money(Math.abs(d))} (${Math.abs(d/p*100).toFixed(0)}%) vs ${x.plabel}${lead&&d>0?`, led by ${lead.name} (+${money(ld)})`:''}.`)}
+ if(x.cmp){const nw=L.filter(c=>!x.pm.has(c.key));if(nw.length&&nw.length<L.length)out.push(`${nw.length} concept${nw.length>1?'s':''} produced selections for the first time: ${nw.slice(0,3).map(c=>c.name).join(', ')}${nw.length>3?' and others':''}.`)}
+ if(has('identified')&&I>0&&L.length>1){const t=[...L].sort((a,b)=>b.identified-a.identified)[0];out.push(`${t.name} (${tl(t.type)}) accounts for ${(t.identified/I*100).toFixed(0)}% of identified OP on its own.`)}
+ if(has('identified')&&I>0){const cl=new Map();x.cur.forEach(r=>{if(!cl.has(r.client))cl.set(r.client,[]);cl.get(r.client).push(r)});if(cl.size>1){const a=[...cl].map(([k,rs])=>({k,t:tot(rs)})).sort((p,q)=>q.t.identified-p.t.identified);const top=a[0];let s=`${top.k} contributed ${(top.t.identified/I*100).toFixed(0)}% of identified OP`;if(has('hit')){const h=[...a].filter(z=>z.t.claims>0||!has('claims')).sort((p,q)=>val(q.t,'hit')-val(p.t,'hit'))[0];if(h)s+=`; ${h.k} has the highest hit rate at ${fv('hit',val(h.t,'hit'))}`}out.push(s+'.')}}
+ if(has('findings')&&has('identified')&&x.D.length&&x.O.length&&I>0){const fT=agg(L,'findings');if(fT)out.push(`${C.lO} concepts produced ${(agg(x.O,'findings')/fT*100).toFixed(0)}% of findings but ${(agg(x.O,'identified')/I*100).toFixed(0)}% of identified dollars: ${C.lD} findings average ${money(agg(x.D,'perFinding'))} each, against ${money(agg(x.O,'perFinding'))} for ${C.lO.toLowerCase()}.`)}
+ if(has('hit')){const q=L.filter(c=>!has('claims')||c.claims>=50);if(q.length>1){const s=[...q].sort((a,b)=>b.hit-a.hit);out.push(`Hit rates range from ${fv('hit',s[0].hit)} (${s[0].name}) to ${fv('hit',s.at(-1).hit)} (${s.at(-1).name}).`)}}
+ if(has('appealRate')){const t=tot(L);let s=`${fv('appealRate',val(t,'appealRate'))} of findings were appealed`;if(has('otRate')&&t.appeals)s+=` and ${fv('otRate',val(t,'otRate'))} of appeals were overturned`;if(has('appealOp')&&t.appealOp)s+=`; ${money(t.appealOp)} is still under appeal`;out.push(s+'.')}
+ if(has('recRate')&&I>0)out.push(`${fv('recRate',agg(L,'recRate'))} of identified dollars has been recovered so far.`);
+ const wb=S.blocks.find(b=>b.type==='watch'&&b.on);if(wb){const n=L.filter(c=>flags(c,x,wb).length).length;if(n)out.push(`${n} concept${n>1?'s are':' is'} flagged for review under the current thresholds; see ${wb.title}.`)}
+ return out}
+const subline=(c,showType)=>[showType?pill(c.type):'',esc(c.id),has('status')?esc(c.status):'',c.ym?'Since '+ymL(c.ym):'',c.nc>1?c.nc+' clients':''].filter(Boolean).join(' · ');
+
+const R={
+ hero(b,i,ed,x,F){const C=S.cfg,p=perTxt(x);return`<tr><td style="padding:30px 32px 10px;font-family:${F}"><div style="font-size:13px;font-weight:bold;color:${C.accent}">${x.scoped?'New concepts first selected since '+esc(ymL(C.since)):'Concepts in this report'}${p?' · '+esc(p):''} · ${x.D.length} ${esc(C.lD)} · ${x.O.length} ${esc(C.lO)}</div><h1 style="margin:8px 0 12px;font-size:30px;line-height:1.18;color:#101828;font-family:${F}"${ce(ed,'cfg.headline','Headline')}>${esc(C.headline||autoHead(x))}</h1><div style="font-size:16px;line-height:1.6;color:#344054;white-space:pre-line"${ce(ed,'cfg.intro','Introduction')}>${esc(C.intro)}</div></td></tr>`},
+ kpis(b,i,ed,x,F){const C=S.cfg,ks=ord(b.metrics);if(!ks.length)return empty('Choose metrics in the panel.');return chunk(ks,3).map(g=>`<table ${T} style="margin-top:10px"><tr>${g.map((k,j)=>`<td width="33%" valign="top" style="padding-left:${j?8:0}px"><table ${T}><tr><td style="background:#f6f8fa;border:1px solid #e4e7ec;border-radius:8px;padding:14px 14px 12px;font-family:${F}"><div style="font-size:12px;color:#475467">${esc(ml(k))}</div><div style="font-size:24px;line-height:1.2;font-weight:bold;color:${C.brand};margin-top:4px">${fv(k,agg(x.L,k))}</div>${x.cmp?`<div style="font-size:12px;margin-top:3px">${dlt(k,agg(x.L,k),agg(x.P,k))}${vs(x)}</div>`:''}<div style="font-size:11px;color:#667085;margin-top:4px">${esc(C.lD)} ${fv(k,agg(x.D,k))} · ${esc(C.lO)} ${fv(k,agg(x.O,k))}</div></td></tr></table></td>`).join('')}${'<td width="33%"></td>'.repeat(3-g.length)}</tr></table>`).join('')},
+ insights(b,i,ed,x,F){const C=S.cfg,auto=insights(x).slice(0,b.n||5),L=b.text?String(b.text).split('\n').map(s=>s.trim()).filter(Boolean):auto;
+  return`<table ${T} style="margin-top:12px"><tr><td style="border-left:4px solid ${C.accent};background:#fbfbfc;padding:6px 16px 6px 14px"><ul style="margin:8px 0;padding-left:18px;font-family:${F};font-size:15px;line-height:1.55;color:#1d2939"${ce(ed,'b.'+i+'.text')}>${(L.length?L:['Add a finding']).map(s=>`<li style="margin:0 0 8px">${esc(s)}</li>`).join('')}</ul></td></tr></table>`},
+ split(b,i,ed,x,F){const C=S.cfg,ks=ord(b.metrics);let s='';
+  if(has('identified')){const a=agg(x.D,'identified'),o=agg(x.O,'identified'),t=a+o;if(t>0){const pa=Math.round(a/t*100);s+=`<table ${T} style="margin-top:12px"><tr>${pa>0?`<td width="${pa}%" style="background:${C.cD};color:#fff;padding:9px 10px;font-size:12px;font-weight:bold;font-family:${F};white-space:nowrap">${pa>=18?esc(C.lD)+' '+pa+'%':''}</td>`:''}${pa<100?`<td style="background:${C.cO};color:#fff;padding:9px 10px;font-size:12px;font-weight:bold;text-align:right;font-family:${F};white-space:nowrap">${100-pa>=18?esc(C.lO)+' '+(100-pa)+'%':''}</td>`:''}</tr></table><p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">Share of identified OP</p>`}}
+  const card=(t,L,PL)=>`<table ${T} style="border:1px solid #e4e7ec;border-radius:8px"><tr><td style="padding:12px 14px 4px;font-family:${F}"><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${tc(t)}"></span> <b style="font-size:15px;color:#101828">${esc(tl(t))}</b> <span style="font-size:12px;color:#667085">${L.length} concept${L.length===1?'':'s'}</span></td></tr>${ks.map(k=>`<tr><td style="padding:6px 14px;font-family:${F}"><table ${T}><tr><td style="font-size:13px;color:#475467">${esc(ml(k))}</td><td align="right" style="font-size:15px;font-weight:bold;color:#101828;white-space:nowrap">${fv(k,agg(L,k))}${x.cmp?`<div style="font-size:11px">${dlt(k,agg(L,k),agg(PL,k))}</div>`:''}</td></tr></table></td></tr>`).join('')}<tr><td style="height:8px;font-size:0">&nbsp;</td></tr></table>`;
+  return s+`<table ${T} style="margin-top:14px"><tr><td width="50%" valign="top" style="padding-right:6px">${card('DRG',x.D,x.PD)}</td><td width="50%" valign="top" style="padding-left:6px">${card('OP',x.O,x.PO)}</td></tr></table>${x.cmp?`<p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">Changes are against ${esc(x.plabel)}.</p>`:''}`},
+ breakdown(b,i,ed,x,F){const C=S.cfg,fn={client:r=>r.client,type:r=>tl(r.type),month:r=>r.ym||'No month',concept:r=>S.alias[r.key]||r.name}[b.dim]||(r=>r.client);
+  const gp=rs=>{const m=new Map();rs.forEach(r=>{const k=fn(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return m};
+  const G=gp(x.cur),PG=x.cmp?gp(x.pcur):new Map(),cols=ord(b.cols),sk=has(b.sort)?b.sort:cols[0]||'count',dc=x.cmp&&b.delta;
+  let rows=[...G].map(([k,rs])=>({k,t:tot(rs),p:PG.has(k)?tot(PG.get(k)):null}));
+  if(!rows.length)return empty('No records match.');
+  if(b.dim==='month')rows.sort((p,q)=>p.k<q.k?1:-1);else rows.sort((p,q)=>val(q.t,sk)-val(p.t,sk));
+  const all=rows.length;rows=rows.slice(0,b.n||10);
+  const T0=tot(x.cur),share=['money','int'].includes(M[sk][2])&&!RATIO.includes(sk)&&val(T0,sk)>0;
+  const head={client:'Client',type:'Framework',month:'Month',concept:'Concept'}[b.dim]||'Group';
+  return`<table ${T} style="margin-top:10px;border-collapse:collapse;font-family:${F}"><tr><th align="left" style="${thS('left')}">${head}</th>${cols.map(k=>`<th align="right" style="${thS('right')}">${esc(ml(k,1))}</th>`).join('')}${dc?`<th align="right" style="${thS('right')}">Change</th>`:''}</tr>${rows.map(r=>`<tr><td style="padding:10px 8px;border-bottom:1px solid #eaecf0;vertical-align:top;min-width:110px"><div style="font-size:14px;font-weight:bold;color:#101828">${esc(b.dim==='month'?lbl(r.k):r.k)}</div>${share?`<div style="margin-top:5px">${bar(Math.max(1,Math.round(val(r.t,sk)/val(T0,sk)*100)),C.brand,6)}</div>`:''}</td>${cols.map(k=>`<td align="right" style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:14px;color:#101828;text-align:right;vertical-align:top;white-space:nowrap">${fv(k,val(r.t,k))}</td>`).join('')}${dc?`<td align="right" style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:13px;text-align:right;vertical-align:top;white-space:nowrap">${r.p?dlt(sk,val(r.t,sk),val(r.p,sk)):`<span style="color:${C.accent};font-weight:bold">New</span>`}</td>`:''}</tr>`).join('')}${b.total?`<tr><td style="padding:10px 8px;font-size:13px;font-weight:bold;color:#101828">Total</td>${cols.map(k=>`<td align="right" style="padding:10px 8px;font-size:14px;font-weight:bold;color:${C.brand};text-align:right;white-space:nowrap">${fv(k,val(T0,k))}</td>`).join('')}${dc?`<td align="right" style="padding:10px 8px;font-size:13px;text-align:right;white-space:nowrap">${dlt(sk,val(T0,sk),val(tot(x.pcur),sk))}</td>`:''}</tr>`:''}</table>${all>rows.length?`<p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">Showing ${rows.length} of ${all}.</p>`:''}${dc?`<p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">Change in ${esc(ml(sk,1).toLowerCase())} vs ${esc(x.plabel)}.</p>`:''}`},
+ top(b,i,ed,x,F){const k=has(b.metric)?b.metric:'identified';const L=[...filt(x.L,b.filter)].sort((p,q)=>q[k]-p[k]).slice(0,b.n||6);if(!L.length)return empty('No concepts match.');const mx=Math.max(...L.map(c=>Math.abs(c[k])),1e-9);
+  return`<table ${T} style="margin-top:10px">${L.map(c=>`<tr><td style="padding:8px 0 2px;font-family:${F}"><table ${T}><tr><td style="font-size:14px;color:#101828">${pill(c.type)} <span${aEd(ed,c)}>${esc(c.name)}</span></td><td align="right" style="font-size:14px;font-weight:bold;color:#101828;white-space:nowrap;padding-left:8px">${fv(k,c[k])}${x.cmp&&b.delta?` <span style="font-size:11px">${cd(c,k,x)}</span>`:''}</td></tr></table></td></tr><tr><td style="padding:2px 0 6px">${bar(Math.max(1,Math.round(Math.abs(c[k])/mx*100)),tc(c.type),8)}</td></tr>`).join('')}</table>`},
+ table(b,i,ed,x,F){const C=S.cfg,cols=ord(b.cols).filter(k=>k!=='count'),sk=has(b.sort)?b.sort:'identified';const all=filt(x.L,b.filter),L=[...all].sort((p,q)=>q[sk]-p[sk]).slice(0,b.n||8);if(!L.length)return empty('No concepts match.');
+  const dc=x.cmp&&b.delta,PA=filt(x.P,b.filter);
+  const th=`<tr><th align="left" style="${thS('left')}">Concept</th>${cols.map(k=>`<th align="right" style="${thS('right')}">${esc(ml(k,1))}</th>`).join('')}${dc?`<th align="right" style="${thS('right')}">Change</th>`:''}</tr>`;
+  const tr=L.map(c=>`<tr><td style="padding:10px 8px;border-bottom:1px solid #eaecf0;vertical-align:top"><div style="font-size:14px;font-weight:bold;color:#101828;line-height:1.35"${aEd(ed,c)}>${esc(c.name)}</div><div style="font-size:12px;color:#667085;margin-top:3px">${subline(c,b.filter==='all')}</div></td>${cols.map(k=>`<td align="right" style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:14px;color:#101828;text-align:right;vertical-align:top;white-space:nowrap">${fv(k,c[k])}</td>`).join('')}${dc?`<td align="right" style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:13px;text-align:right;vertical-align:top;white-space:nowrap">${cd(c,sk,x)}</td>`:''}</tr>`).join('');
+  const tt=b.total?`<tr><td style="padding:10px 8px;font-size:13px;font-weight:bold;color:#101828">Total · ${all.length} concept${all.length>1?'s':''}</td>${cols.map(k=>`<td align="right" style="padding:10px 8px;font-size:14px;font-weight:bold;color:${C.brand};text-align:right;white-space:nowrap">${fv(k,agg(all,k))}</td>`).join('')}${dc?`<td align="right" style="padding:10px 8px;font-size:13px;text-align:right;white-space:nowrap">${dlt(sk,agg(all,sk),agg(PA,sk))}</td>`:''}</tr>`:'';
+  return`<table ${T} style="margin-top:10px;border-collapse:collapse;font-family:${F}">${th}${tr}${tt}</table><p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">${all.length>L.length?`Top ${L.length} of ${all.length} by ${esc(ml(sk,1).toLowerCase())}. `:''}${dc?`Change in ${esc(ml(sk,1).toLowerCase())} vs ${esc(x.plabel)}.`:''}</p>`},
+ watch(b,i,ed,x,F){const W=x.L.map(c=>({c,r:flags(c,x,b)})).filter(w=>w.r.length).sort((p,q)=>q.r.length-p.r.length||q.c.identified-p.c.identified);
+  if(!W.length)return`<table ${T} style="margin-top:12px"><tr><td style="background:#ecfdf3;border-radius:8px;padding:14px 16px;font-family:${F};font-size:14px;color:#067647;font-weight:bold">All concepts in scope are within the review thresholds.</td></tr></table>`;
+  const sh=W.slice(0,b.n||8);
+  return`<table ${T} style="margin-top:10px;border-collapse:collapse;font-family:${F}">${sh.map(({c,r})=>`<tr><td style="padding:12px 0;border-bottom:1px solid #eaecf0;vertical-align:top"><table ${T}><tr><td style="vertical-align:top"><div style="font-size:14px;font-weight:bold;color:#101828;line-height:1.35">${pill(c.type)} <span${aEd(ed,c)}>${esc(c.name)}</span></div><div style="font-size:12px;color:#667085;margin-top:3px">${subline(c,false)}</div></td>${has('identified')?`<td align="right" style="vertical-align:top;font-size:14px;font-weight:bold;color:#101828;white-space:nowrap;padding-left:10px">${money(c.identified)}</td>`:''}</tr></table>${r.map(t=>`<div style="margin-top:6px;font-size:13px;color:#b42318"><span style="display:inline-block;width:7px;height:7px;border-radius:4px;background:#d92d20;margin-right:6px"></span>${esc(t)}</div>`).join('')}</td></tr>`).join('')}</table>${W.length>sh.length?`<p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">${W.length-sh.length} more flagged concept${W.length-sh.length>1?'s':''} not shown.</p>`:''}`},
+ spotlight(b,i,ed,x,F){const C=S.cfg,c=x.L.find(c=>c.key===b.concept)||[...x.L].sort((p,q)=>q.identified-p.identified)[0];if(!c)return empty('No concepts match.');
+  const parts=[];if(has('claims'))parts.push(`${fv('claims',c.claims)} audited claims`);if(has('findings'))parts.push(`${fv('findings',c.findings)} findings${has('hit')?' (a '+fv('hit',c.hit)+' hit rate)':''}`);
+  const auto=`${c.name}${c.ym?', first selected in '+ymL(c.ym)+',':''} has ${parts.join(' and ')||'results in this report'}${c.nc>1?' across '+c.nc+' clients':''}.${has('identified')?` It identified ${money(c.identified)}${has('perFinding')?', or '+money(c.perFinding)+' per finding':''}.`:''}`;
+  const st=['identified','findings','hit','perFinding','perAudit'].filter(has).slice(0,3);
+  return`<table ${T} style="margin-top:12px"><tr><td style="background:${mix(C.brand,.92)};border-radius:10px;padding:20px;font-family:${F}"><div>${pill(c.type)}${c.status&&has('status')?` <span style="font-size:12px;color:#475467">· ${esc(c.status)}</span>`:''}${c.id?` <span style="font-size:12px;color:#475467">· ${esc(c.id)}</span>`:''}</div><div style="font-size:21px;line-height:1.25;font-weight:bold;color:#101828;margin:8px 0 12px"${aEd(ed,c)}>${esc(c.name)}</div><table ${T}><tr>${st.map(k=>`<td valign="top" width="${Math.floor(100/st.length)}%"><div style="font-size:22px;font-weight:bold;color:${C.brand}">${fv(k,c[k])}</div><div style="font-size:12px;color:#475467">${esc(ml(k))}</div>${x.cmp?`<div style="font-size:12px;margin-top:2px">${cd(c,k,x)}</div>`:''}</td>`).join('')}</tr></table><div style="font-size:15px;line-height:1.6;color:#344054;margin-top:14px;white-space:pre-line"${ce(ed,'b.'+i+'.text','Spotlight text')}>${esc(b.text||auto)}</div></td></tr></table>`},
+ trend(b,i,ed,x,F){const C=S.cfg;
+  if(b.src==='sheet')return trendSheet(b,F);
+  if(!has('live'))return empty('Map the selection month column to show a trend.');
+  const k=has(b.metric)?b.metric:'identified',ms=x.months.filter(m=>!x.w||m<=x.w[1]).slice(-(b.n||12));if(!ms.length)return empty('No monthly data matches.');
+  const stack=!RATIO.includes(k),types=stack?['DRG','OP','Other'].filter(t=>x.base.some(r=>r.type===t)):[],cols={DRG:C.cD,OP:C.cO,Other:'#98a2b3'};
+  const rows=ms.map(m=>{const rs=x.byM.get(m)||[];return{m,parts:stack?types.map(t=>val(tot(rs.filter(r=>r.type===t)),k)):[val(tot(rs),k)],t:val(tot(rs),k)}});
+  const mx=Math.max(...rows.map(r=>Math.abs(r.t)),1e-9),inW=m=>x.w&&C.period!=='all'&&m>=x.w[0]&&m<=x.w[1];
+  return`${stack?`<p style="margin:10px 0 4px;font-size:12px;color:#475467;font-family:${F}">${types.map(t=>`<span style="display:inline-block;width:10px;height:10px;background:${cols[t]};border-radius:2px"></span> ${esc(tl(t))}`).join(' &nbsp; ')}</p>`:''}<table ${T} style="font-family:${F};margin-top:${stack?0:10}px">${rows.map(r=>`<tr><td width="18%" style="padding:6px 8px 6px 0;font-size:13px;color:#344054;white-space:nowrap;${inW(r.m)?'font-weight:bold':''}">${esc(ymL(r.m))}</td><td style="padding:6px 0"><table ${T}><tr>${(stack?r.parts.map((v,n)=>[v,cols[types[n]]]):[[r.t,C.brand]]).map(([v,c])=>{const p=Math.round(Math.abs(v)/mx*100);return p>0?`<td width="${p}%" height="16" style="background:${c};font-size:0;line-height:0">&nbsp;</td>`:''}).join('')}<td style="font-size:0">&nbsp;</td></tr></table></td><td width="20%" align="right" style="padding:6px 0 6px 8px;font-size:13px;font-weight:bold;color:#101828;white-space:nowrap">${fv(k,r.t)}</td></tr>`).join('')}</table><p style="margin:6px 0 0;font-size:12px;color:#667085;font-family:${F}">${esc(ml(k))} by selection month${C.period!=='all'&&x.w?'; the selected period is in bold':''}.</p>`},
+ pipeline(b,i,ed,x,F){const C=S.cfg;if(!has('status'))return empty('Map a status column to use this section.');const st=[...new Set(x.L.map(c=>c.status||'Unspecified'))];if(!st.length)return empty('No concepts match.');const rk=s=>{const l=s.toLowerCase();return/prod|live/.test(l)?0:/pilot/.test(l)?1:/test|uat|valid/.test(l)?2:/dev|design|idea/.test(l)?3:4};st.sort((a,b)=>rk(a)-rk(b));const cnt=(s,t)=>x.L.filter(c=>(c.status||'Unspecified')===s&&(!t||c.type===t)).length,mx=Math.max(...st.map(s=>cnt(s)),1);
+  return`<table ${T} style="margin-top:10px;border-collapse:collapse;font-family:${F}"><tr><th align="left" style="${thS('left')}">Status</th><th align="right" style="${thS('right')}">${esc(C.lD)}</th><th align="right" style="${thS('right')}">${esc(C.lO)}</th><th width="34%" style="${thS('left')}"></th></tr>${st.map(s=>{const d=cnt(s,'DRG'),o=cnt(s,'OP');return`<tr><td style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:14px;font-weight:bold;color:#101828">${esc(s)}</td><td align="right" style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:14px;color:#101828">${d}</td><td align="right" style="padding:10px 8px;border-bottom:1px solid #eaecf0;font-size:14px;color:#101828">${o}</td><td style="padding:10px 8px;border-bottom:1px solid #eaecf0"><table ${T}><tr>${d?`<td width="${Math.round(d/mx*100)}%" height="10" style="background:${C.cD};font-size:0;line-height:0">&nbsp;</td>`:''}${o?`<td width="${Math.round(o/mx*100)}%" height="10" style="background:${C.cO};font-size:0;line-height:0">&nbsp;</td>`:''}<td style="font-size:0">&nbsp;</td></tr></table></td></tr>`}).join('')}</table>`},
+ notes(b,i,ed,x,F){const L=String(b.text||'').split('\n').map(s=>s.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean);return`<ul style="margin:10px 0 0;padding-left:20px;font-family:${F};font-size:15px;line-height:1.6;color:#344054"${ce(ed,'b.'+i+'.text')}>${(L.length?L:['']).map(s=>`<li style="margin:0 0 6px">${esc(s)}</li>`).join('')}</ul>`},
+ text(b,i,ed,x,F){return`<div style="margin-top:8px;font-family:${F};font-size:15px;line-height:1.6;color:#344054;white-space:pre-line"${ce(ed,'b.'+i+'.text','Text')}>${esc(b.text)}</div>`},
+ sheet(b,i,ed,x,F){const C=S.cfg,sh=S.book.find(s=>s.name===b.sheet);if(!sh)return empty('Choose a sheet in the panel.');const cs=(b.cols||[]).map(c=>sh.hdr.indexOf(c)).filter(j=>j>=0),rows=sh.rows.slice(0,b.n||10);const nc=cs.map(j=>rows.every(r=>isNum(r[j])||r[j]===''));const fc=(v,j)=>typeof v==='number'?(/(\$|amount|overpay|recover|paid|saving|identif|_op$)/i.test(sh.hdr[j])?money(v):NF({maximumFractionDigits:2}).format(v)):lbl(v);
+  return`<table ${T} style="margin-top:10px;border-collapse:collapse;font-family:${F}"><tr>${cs.map((j,n)=>`<th align="${nc[n]?'right':'left'}" style="${thS(nc[n]?'right':'left')}">${esc(sh.hdr[j])}</th>`).join('')}</tr>${rows.map(r=>`<tr>${cs.map((j,n)=>`<td align="${nc[n]?'right':'left'}" style="padding:9px 8px;border-bottom:1px solid #eaecf0;font-size:14px;color:#101828;text-align:${nc[n]?'right':'left'}">${esc(fc(r[j],j))}</td>`).join('')}</tr>`).join('')}</table>`}
+};
+function trendSheet(b,F){const C=S.cfg,sh=S.book.find(s=>s.name===b.sheet);if(!sh)return empty('Choose a sheet in the panel.');const xi=sh.hdr.indexOf(b.x),ys=(b.ys||[]).map(y=>sh.hdr.indexOf(y)).filter(j=>j>=0);if(xi<0||!ys.length)return empty('Choose the label and value columns in the panel.');
+ const cols=[C.cD,C.cO,C.accent,'#98a2b3'],rows=sh.rows.filter(r=>r[xi]!==''),tt=rows.map(r=>ys.reduce((a,j)=>a+(isNum(r[j])?toNum(r[j]):0),0)),mx=Math.max(...tt,1e-9),f=v=>b.money?money(v):NF({maximumFractionDigits:0}).format(v);
+ return`<p style="margin:10px 0 4px;font-size:12px;color:#475467;font-family:${F}">${ys.map((j,n)=>`<span style="display:inline-block;width:10px;height:10px;background:${cols[n%4]};border-radius:2px"></span> ${esc(sh.hdr[j])}`).join(' &nbsp; ')}</p><table ${T} style="font-family:${F}">${rows.map((r,k)=>`<tr><td width="18%" style="padding:6px 8px 6px 0;font-size:13px;color:#344054;white-space:nowrap">${esc(lbl(r[xi]))}</td><td style="padding:6px 0"><table ${T}><tr>${ys.map((j,n)=>{const p=Math.round((isNum(r[j])?toNum(r[j]):0)/mx*100);return p>0?`<td width="${p}%" height="16" style="background:${cols[n%4]};font-size:0;line-height:0">&nbsp;</td>`:''}).join('')}<td style="font-size:0">&nbsp;</td></tr></table></td><td width="20%" align="right" style="padding:6px 0 6px 8px;font-size:13px;font-weight:bold;color:#101828;white-space:nowrap">${f(tt[k])}</td></tr>`).join('')}</table>`}
+function build(ed,X){
+ const C=S.cfg,F=FONTS[C.font]||FONTS.sans,x=X||ctx(),lite=mix(C.brand,.72);
+ let body='',first=true;
+ S.blocks.forEach((b,i)=>{if(!b.on)return;
+  if(b.type==='hero'){body+=R.hero(b,i,ed,x,F);first=false;return}
+  body+=`${first?'':`<tr><td style="padding:0 32px"><table ${T}><tr><td style="border-top:1px solid #eaecf0;font-size:0;line-height:0">&nbsp;</td></tr></table></td></tr>`}<tr><td style="padding:${first?30:22}px 32px 24px;font-family:${F}"><h2 style="margin:0;font-size:20px;line-height:1.3;color:#101828;font-family:${F}"${ce(ed,'b.'+i+'.title','Section title')}>${esc(b.title)}</h2>${b.note||ed?`<p style="margin:4px 0 0;font-size:14px;line-height:1.5;color:#475467"${ce(ed,'b.'+i+'.note','Add a note (optional)')}>${esc(b.note)}</p>`:''}${R[b.type](b,i,ed,x,F)}</td></tr>`;first=false});
+ const logo=C.logo?`<img src="${esc(C.logo)}" alt="" style="display:block;max-height:40px;max-width:160px;margin:0 0 10px;border:0">`:'';
+ return`<table ${T} style="background:#eceff3"><tr><td align="center" style="padding:24px 10px"><table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;background:#ffffff;border-collapse:collapse">
+<tr><td style="background:${C.brand};padding:22px 32px"><table ${T}><tr><td valign="bottom" style="font-family:${F}">${logo}<div style="font-size:22px;line-height:1.2;font-weight:bold;color:#ffffff"${ce(ed,'cfg.program','Programme')}>${esc(C.program)}</div><div style="font-size:14px;color:${lite};margin-top:2px"${ce(ed,'cfg.title','Newsletter name')}>${esc(C.title)}</div></td><td valign="bottom" align="right" style="font-family:${F};font-size:13px;line-height:1.5;color:${lite};white-space:nowrap"><div${ce(ed,'cfg.issue','Issue')}>${esc(C.issue)}</div><div${ce(ed,'cfg.date','Date')}>${esc(C.date)}</div></td></tr></table></td></tr>
+<tr><td style="background:${C.accent};height:4px;font-size:0;line-height:0">&nbsp;</td></tr>
+${body}
+<tr><td style="background:#f6f8fa;border-top:1px solid #e4e7ec;padding:24px 32px 28px;font-family:${F};font-size:12px;line-height:1.6;color:#667085;white-space:pre-line"${ce(ed,'cfg.footer','Footer')}>${esc(C.footer)}</td></tr>
+</table></td></tr></table>`;
+}
+const fullDoc=()=>`<!DOCTYPE html>\n<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(S.cfg.program+' – '+S.cfg.title)}</title></head><body style="margin:0;padding:0;background:#eceff3">\n${build(false)}\n</body></html>`;
+
+/* ---------- panel ---------- */
+function renderCfg(){for(const el of document.querySelectorAll('[data-c]')){if(document.activeElement===el||el.tagName==='SELECT'&&(el.id==='c-from'||el.id==='c-to'))continue;el.value=S.cfg[el.dataset.c]??''}}
+function renderMap(X){
+ $('sheets').innerHTML=S.book.map(s=>`<label class="chk"><input type="checkbox" data-sheet="${esc(s.name)}"${S.sheets.includes(s.name)?' checked':''}> ${esc(s.name)} <span class="small">· ${s.rows.length} rows</span></label>`).join('');
+ const h=unionHdr();
+ $('maps').innerHTML=FIELDS.map(([f,l])=>`<label>${l}<select data-m="${f}"><option value="">Not in file</option>${h.map(x=>`<option${x===S.map[f]?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`).join('');
+ const keys=new Set(X.all.map(r=>r.key)),cl=new Set(X.all.map(r=>r.client)),ot=new Set(X.all.filter(r=>r.type==='Other').map(r=>r.key)).size;
+ $('mstat').textContent=S.map.name?`${X.all.length.toLocaleString()} records from ${S.sheets.length} sheet${S.sheets.length>1?'s':''} · ${keys.size} concepts · ${cl.size} client${cl.size>1?'s':''}${X.months.length?' · '+rangeL([X.months[0],X.months.at(-1)]):''}${ot?` · ${ot} concepts with a framework that isn't DRG or OP`:''}`:'Choose the concept (selection reason) column to begin.';
+}
+function renderFilters(X){
+ const C=S.cfg,ms=[...new Set(X.all.map(r=>r.ym).filter(Boolean))].sort();
+ $('custom').hidden=C.period!=='custom';
+ const mo=v=>ms.map(m=>`<option value="${m}"${m===v?' selected':''}>${ymL(m)}</option>`).join('');
+ $('c-from').innerHTML=mo(C.from||ms[0]);$('c-to').innerHTML=mo(C.to||ms.at(-1));
+ $('c-period').disabled=!has('live');
+ $('cmpnote').textContent=C.cmp==='0'?'Changes are hidden.':X.cmp?(X.src==='file'?`Comparing with the previous report (${rangeL(X.pw)||'all months'}).`:C.period==='all'||C.period==='ytd'?`Comparing with the same totals up to ${ymL(X.pw[1])}, so changes show what the latest month added.`:`Comparing with ${rangeL(X.pw)}.`):'No earlier months in the data to compare with.';
+ const kb=new Map();X.all.forEach(r=>{if(!kb.has(r.name))kb.set(r.name,r.key)});
+ const vals=(f)=>[...new Set(X.all.map(f))].sort((a,b)=>String(a).localeCompare(String(b)));
+ const box=(d,label,list,name)=>{if(list.length<2&&d!=='reason')return'';const exl=C.fx[d]||[];return`<div class="fx"><div class="fxh">${label} <span class="small">${list.length-list.filter(v=>exl.includes(v)).length} of ${list.length}</span><span><button type="button" class="mini" data-fxall="${d}" data-v="1">All</button><button type="button" class="mini" data-fxall="${d}" data-v="0">None</button></span></div>${d==='reason'&&list.length>8?`<input type="search" placeholder="Search concepts" data-fxs aria-label="Search concepts">`:''}<div class="fxl">${list.map(v=>`<label class="chk"${d==='reason'?` data-n="${esc(String(v).toLowerCase())}"`:''}><input type="checkbox" data-fx="${d}" value="${esc(v)}"${exl.includes(v)?'':' checked'}> ${esc(name?name(v):v)}</label>`).join('')}</div></div>`};
+ $('fxs').innerHTML=box('client','Clients',vals(r=>r.client))+box('type','Frameworks',vals(r=>r.type),tl)+box('reason','Concepts',vals(r=>r.name),v=>{const k=kb.get(v);return k&&S.alias[k]||v});
+}
+const metricBoxes=(i,o,sel,skip=[])=>`<div class="opts">${MK.filter(k=>has(k)&&!skip.includes(k)).map(k=>`<label class="chk"><input type="checkbox" data-b="${i}" data-o="${o}" data-multi value="${k}"${(sel||[]).includes(k)?' checked':''}> ${esc(ml(k))}</label>`).join('')}</div>`;
+const sel=(i,o,opts,v,l)=>`<label>${l}<select data-b="${i}" data-o="${o}">${opts.map(([a,t])=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const num=(i,o,v,l,min=1)=>`<label>${l}<input type="number" min="${min}" data-b="${i}" data-o="${o}" value="${+v}"></label>`;
+const flt=()=>[['all','All concepts'],['DRG',S.cfg.lD+' only'],['OP',S.cfg.lO+' only']];
+const mopts=skip=>MK.filter(k=>has(k)&&!skip.includes(k)).map(k=>[k,ml(k)]);
+const dbox=(b,i)=>`<label class="chk" style="align-self:end"><input type="checkbox" data-b="${i}" data-o="delta"${b.delta?' checked':''}> Show change</label>`;
+function blockOpts(b,i,X){
+ const sh=S.book.find(s=>s.name===b.sheet),hd=sh?sh.hdr:[];
+ switch(b.type){
+  case'hero':return'<p class="small">Headline and introduction are under Look and text, or edit them in the preview.</p>';
+  case'kpis':return`<p class="small">Metrics to show</p>${metricBoxes(i,'metrics',b.metrics)}`;
+  case'split':return`<p class="small">Metrics to compare</p>${metricBoxes(i,'metrics',b.metrics)}`;
+  case'breakdown':return`<div class="two">${sel(i,'dim',[['client','Client'],['type','Framework'],['month','Selection month'],['concept','Concept']],b.dim,'Group by')}${sel(i,'sort',mopts([]),b.sort,'Sort by (largest first)')}</div><div class="two">${num(i,'n',b.n,'Rows to show')}<label class="chk" style="align-self:end"><input type="checkbox" data-b="${i}" data-o="total"${b.total?' checked':''}> Total row</label></div>${dbox(b,i)}<p class="small">Columns</p>${metricBoxes(i,'cols',b.cols)}`;
+  case'top':return`<div class="two">${sel(i,'metric',mopts(['count']),b.metric,'Rank by')}${sel(i,'filter',flt(),b.filter,'Concepts')}</div><div class="two">${num(i,'n',b.n,'How many')}${dbox(b,i)}</div>`;
+  case'table':return`<div class="two">${sel(i,'filter',flt(),b.filter,'Concepts')}${sel(i,'sort',mopts(['count']),b.sort,'Sort by (largest first)')}</div><div class="two">${num(i,'n',b.n,'Rows to show')}<label class="chk" style="align-self:end"><input type="checkbox" data-b="${i}" data-o="total"${b.total?' checked':''}> Total row</label></div>${dbox(b,i)}<p class="small">Columns</p>${metricBoxes(i,'cols',b.cols,['count'])}`;
+  case'insights':return`<div class="two">${num(i,'n',b.n,'Bullets (automatic)')}<button type="button" data-act="regen" data-i="${i}" style="align-self:end">Regenerate</button></div><p class="small">${b.text?'You have edited these bullets, so they no longer update with the data. Regenerate to rewrite them from the current figures.':'Written from the data each time it changes. Edit any bullet in the preview to make it your own.'}</p>`;
+  case'watch':{let h='<p class="small">Flag a concept when any rule below is true. Rules for fields not in your file are skipped.</p>';
+   if(has('hit'))h+=`<div class="two">${num(i,'hit',b.hit,'Hit rate below (%)',0)}${has('claims')?num(i,'minQ',b.minQ,'…once audited claims reach',0):''}</div>`;
+   if(has('otRate'))h+=`<div class="two">${num(i,'ot',b.ot,'Appeals overturned above (%)',0)}${num(i,'minA',b.minA,'…once appeals reach',0)}</div>`;
+   if(has('recRate'))h+=`<div class="two">${num(i,'rec',b.rec,'Recovered below (%)',0)}${num(i,'recAge',b.recAge,'…after months since first selection',0)}</div>`;
+   if(has('status'))h+=num(i,'pilot',b.pilot,'Pilot or testing longer than (months)');
+   if(has('hit'))h+=num(i,'drop',b.drop,'Hit rate dropped by (pts) vs comparison',0);
+   return h+num(i,'n',b.n,'Concepts to show')}
+  case'spotlight':return sel(i,'concept',[['','Automatic (highest identified OP)']].concat(X.L.map(c=>[c.key,c.name+' ('+tl(c.type)+')'])),b.concept,'Concept')+'<p class="small">Edit the spotlight text in the preview. Clear it to go back to the automatic summary.</p>';
+  case'trend':return`${sel(i,'src',[['data','From the concept data'],['sheet','From another sheet']],b.src,'Source')}${b.src!=='sheet'?`<div class="two">${sel(i,'metric',mopts([]),b.metric,'Metric')}${num(i,'n',b.n,'Months to show')}</div><p class="small">Amounts and counts are stacked by framework; rates show one bar per month.</p>`:`${sel(i,'sheet',[['','Choose a sheet']].concat(S.book.map(s=>[s.name,s.name])),b.sheet,'Sheet')}${sh?`${sel(i,'x',hd.map(h=>[h,h]),b.x,'Label column (months)')}<p class="small">Value columns (stacked)</p><div class="opts">${hd.filter(h=>h!==b.x).map(h=>`<label class="chk"><input type="checkbox" data-b="${i}" data-o="ys" data-multi value="${esc(h)}"${b.ys.includes(h)?' checked':''}> ${esc(h)}</label>`).join('')}</div><label class="chk"><input type="checkbox" data-b="${i}" data-o="money"${b.money?' checked':''}> Values are amounts</label>`:''}`}`;
+  case'pipeline':return`<p class="small">${has('status')?'Counts concepts in scope by status and type.':'Needs a concept status column, which isn\'t mapped.'}</p>`;
+  case'notes':return`<label>Bullets, one per line<textarea id="bx-${i}" data-b="${i}" data-o="text">${esc(b.text)}</textarea></label>`;
+  case'text':return`<label>Text<textarea id="bx-${i}" data-b="${i}" data-o="text">${esc(b.text)}</textarea></label>`;
+  case'sheet':return`<div class="two">${sel(i,'sheet',S.book.map(s=>[s.name,s.name]),b.sheet,'Sheet')}${num(i,'n',b.n,'Rows to show')}</div><p class="small">Columns</p><div class="opts">${hd.map(h=>`<label class="chk"><input type="checkbox" data-b="${i}" data-o="cols" data-multi value="${esc(h)}"${b.cols.includes(h)?' checked':''}> ${esc(h)}</label>`).join('')}</div>`;
+ }return'';
+}
+function renderBlocks(X){
+ const n=S.blocks.length;
+ $('blocks').innerHTML=S.blocks.map((b,i)=>`<div class="blk${b.on?'':' off'}" style="border-left-color:${BC[i%4]}">
+ <div class="top"><label class="chk"><input type="checkbox" data-b="${i}" data-o="on"${b.on?' checked':''}> ${BT[b.type]}</label><div class="mv"><button type="button" data-act="up" data-i="${i}" aria-label="Move up"${i?'':' disabled'}>&uarr;</button><button type="button" data-act="down" data-i="${i}" aria-label="Move down"${i<n-1?'':' disabled'}>&darr;</button><button type="button" data-act="del" data-i="${i}" aria-label="Remove section">&times;</button></div></div>
+ ${b.type!=='hero'?`<label>Title<input type="text" id="bt-${i}" data-b="${i}" data-o="title" value="${esc(b.title)}"></label>`:''}
+ ${blockOpts(b,i,X)}</div>`).join('');
+}
+function renderNL(X){$('nl').innerHTML=build(true,X)}
+function renderAll(){const X=ctx();renderCfg();renderMap(X);renderFilters(X);prevStat();renderBlocks(X);renderNL(X)}
+function renderData(){const X=ctx();renderMap(X);renderFilters(X);prevStat();renderBlocks(X);renderNL(X)}
+$('addType').innerHTML=Object.entries(BT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+
+/* panel events */
+const aside=document.querySelector('aside');
+function onPanel(e){
+ const el=e.target;
+ if(el.dataset.sheet!=null){const n=el.dataset.sheet;S.sheets=el.checked?[...new Set([...S.sheets,n])]:S.sheets.filter(z=>z!==n);if(!S.sheets.length){S.sheets=[n];el.checked=true;return toast('Keep at least one sheet')}remap(S.map);renderData();commit(true);return}
+ if(el.dataset.m){S.map[el.dataset.m]=el.value;fixRefs();renderData();commit(true);return}
+ if(el.dataset.fx){const d=el.dataset.fx,v=el.value,a=S.cfg.fx[d]||[];S.cfg.fx[d]=el.checked?a.filter(z=>z!==v):[...a,v];const X=ctx();renderFilters(X);renderBlocks(X);renderNL(X);commit(true);return}
+ if('fxs' in el.dataset){const q=el.value.toLowerCase();el.parentElement.querySelectorAll('.fxl label').forEach(l=>l.hidden=!!q&&!l.dataset.n.includes(q));return}
+ if(el.dataset.c){const k=el.dataset.c;S.cfg[k]=el.value;
+  if(k==='theme'&&THEMES[el.value])[S.cfg.brand,S.cfg.accent,S.cfg.cD,S.cfg.cO]=THEMES[el.value];
+  if(['brand','accent','cD','cO'].includes(k))S.cfg.theme='custom';
+  if(k==='scope'&&el.value==='new'&&!S.cfg.since)S.cfg.since=defSince();
+  renderCfg();
+  if(['period','from','to','cmp','scope','since','lD','lO','cur'].includes(k)){if(e.type==='change'||k==='lD'||k==='lO'||k==='cmpLabel')renderData();else renderNL()}else renderNL();
+  commit();return}
+ if(el.dataset.b){const b=S.blocks[+el.dataset.b],o=el.dataset.o;
+  if('multi' in el.dataset){const v=el.value;b[o]=el.checked?[...new Set([...(b[o]||[]),v])]:(b[o]||[]).filter(z=>z!==v)}
+  else if(el.type==='checkbox')b[o]=el.checked;
+  else if(el.type==='number'){const v=+el.value,mn=+el.min||0;b[o]=Math.max(mn,isFinite(v)?v:mn)}
+  else b[o]=el.value;
+  if(o==='on')el.closest('.blk').classList.toggle('off',!b.on);
+  const X=ctx();
+  if(['sheet','x','src','type','dim'].includes(o)){fixRefs();renderBlocks(X)}
+  renderNL(X);commit();
+ }
+}
+aside.addEventListener('input',e=>{if(e.target.matches('input[type=text],textarea,input[type=number],input[type=search]'))onPanel(e)});
+aside.addEventListener('change',e=>{if(!e.target.matches('input[type=text],textarea,input[type=file],input[type=search]'))onPanel(e);else if(e.target.dataset.c==='cmpLabel'){renderData()}});
+aside.addEventListener('click',e=>{const a=e.target.closest('[data-fxall]');if(!a)return;const d=a.dataset.fxall,X=ctx();const list=[...new Set(X.all.map(r=>d==='client'?r.client:d==='type'?r.type:r.name))];S.cfg.fx[d]=a.dataset.v==='1'?[]:list;renderData();commit(true)});
+$('blocks').addEventListener('click',e=>{const bt=e.target.closest('[data-act]');if(!bt)return;const i=+bt.dataset.i,a=bt.dataset.act;
+ if(a==='regen'){S.blocks[i].text='';renderData();commit(true);toast('Findings rewritten from the data');return}
+ if(a==='del'){S.blocks.splice(i,1);toast('Section removed. Use Undo to bring it back')}else{const j=a==='up'?i-1:i+1;[S.blocks[i],S.blocks[j]]=[S.blocks[j],S.blocks[i]]}
+ renderData();commit(true)});
+$('addBtn').onclick=()=>{const b=nb($('addType').value);if(b.type==='sheet'){b.sheet=S.book[0]?.name||'';b.title=b.sheet}S.blocks.push(b);fixRefs();renderData();commit(true);toast('Section added at the end')};
+
+/* preview editing */
+$('nl').addEventListener('input',e=>{
+ const el=e.target.closest('[contenteditable]');if(!el)return;
+ if(el.dataset.k){const[a,b,c]=el.dataset.k.split('.');
+  if(a==='cfg'){S.cfg[b]=el.innerText.replace(/\n$/,'');renderCfg()}
+  else{const bl=S.blocks[+b];if(el.tagName==='UL')bl[c]=[...el.querySelectorAll('li')].map(li=>li.innerText.trim()).filter(Boolean).join('\n');else bl[c]=el.innerText.replace(/\n$/,'');const m=$((c==='title'?'bt-':'bx-')+b);if(m)m.value=bl[c]}}
+ else if(el.dataset.alias){const t=el.innerText.trim(),k=el.dataset.alias,raw=k.split('|').slice(1).join('|');if(!t||t.toLowerCase()===raw)delete S.alias[k];else S.alias[k]=t}
+ commit();
+});
+$('nl').addEventListener('focusout',e=>{if(e.target.dataset?.alias)setTimeout(()=>{if(!document.activeElement?.isContentEditable)renderData()},0)});
+$('nl').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.dataset?.alias||/cfg\.(program|title|issue|date|headline)|\.title$/.test(e.target.dataset?.k||''))){e.preventDefault();e.target.blur()}});
+
+/* files */
+async function readBook(f){return parse(XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}))}
+async function loadFile(f){
+ if(!f)return;
+ try{
+  $('fname').textContent='Reading '+f.name+'…';
+  const book=await readBook(f);if(!book.length)throw new Error('empty');
+  commit(true);const keep=tpl();S.book=book;S.sample=false;
+  if(S.prev&&S.prev.sample)S.prev=null;
+  applyTpl(keep);if(S.cfg.scope==='new'&&!S.cfg.since)S.cfg.since=defSince();S.cfg.from='';S.cfg.to='';
+  const X=ctx();
+  $('fname').textContent=`${f.name} · ${book.length} sheet${book.length>1?'s':''} read, ${S.sheets.length} combined`;
+  renderAll();commit(true);toast(X.all.length?'Workbook loaded. Check the data mapping':'Loaded, but no records matched. Check the data mapping');
+ }catch(err){console.error(err);$('fname').textContent='Could not read that file. Try .xlsx, .xls or .csv.'}
+}
+async function loadPrev(f){
+ if(!f)return;
+ try{$('pname').textContent='Reading '+f.name+'…';const book=await readBook(f);if(!book.length)throw new Error('empty');commit(true);S.prev={name:f.name,book,sample:false};renderAll();commit(true);toast('Previous report loaded')}
+ catch(err){$('pname').textContent='Could not read that file. Try .xlsx, .xls or .csv.'}
+}
+function prevStat(){$('pname').textContent=S.prev?`Comparing with ${S.prev.name}.`:'Not needed when the workbook has several selection months: changes are worked out from the same file.';$('noprev').hidden=!S.prev}
+$('noprev').onclick=()=>{S.prev=null;renderAll();toast('Previous report removed')};
+[['drop','file',loadFile],['pdrop','pfile',loadPrev]].forEach(([d,inp,fn])=>{
+ $(inp).addEventListener('change',e=>{fn(e.target.files[0]);e.target.value=''});
+ const dz=$(d);
+ ['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+ ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+ dz.addEventListener('drop',e=>fn(e.dataTransfer.files[0]));
+});
+$('logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(f.size>400000)return toast('Logo must be under 400 KB');const r=new FileReader();r.onload=()=>{S.cfg.logo=r.result;renderNL();commit(true)};r.readAsDataURL(f)});
+$('nologo').onclick=()=>{S.cfg.logo='';$('logo').value='';renderNL();commit(true)};
+
+/* template */
+async function clip(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+$('tcopy').onclick=async()=>{const t=JSON.stringify(tpl());if(await clip(t))toast('Settings copied');else{$('tpaste').value=t;$('tpaste').select();toast('Select and copy the text below')}};
+$('tapply').onclick=()=>{try{const t=JSON.parse($('tpaste').value);commit(true);applyTpl(t);renderAll();commit(true);toast('Settings applied')}catch(e){toast('Those settings could not be read')}};
+$('treset').onclick=()=>{commit(true);const book=S.book,sample=S.sample;init(book,sample);renderAll();commit(true);toast('Settings reset. Use Undo to go back')};
+
+/* export */
+function plain(){const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;width:640px';d.innerHTML=build(false);document.body.appendChild(d);const t=d.innerText;d.remove();return t}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([build(false)],{type:'text/html'}),'text/plain':new Blob([plain()],{type:'text/plain'})})]);toast('Copied. Paste into a new Gmail or Outlook email')}
+ catch(e){openCode();toast('Copy the HTML code instead')}
+};
+function openCode(){$('dcode').value=fullDoc();try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}}
+$('code').onclick=openCode;
+$('dcopy').onclick=async()=>{if(await clip($('dcode').value))toast('HTML copied');else{$('dcode').select();toast('Press copy on your keyboard')}};
+$('dclose').onclick=()=>$('dlg').close();
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;$('main').dataset.v=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+
+/* boot */
+function init(book,sample){S={cfg:defCfg(),book:book||sampleBook(),sample:book?!!sample:true,prev:null,sheets:[],map:{},alias:{},blocks:defBlocks()};S.sheets=autoSheets(S.book);remap(null);fixRefs();if(S.sample)$('fname').textContent='Showing made-up sample records (four client sheets) until you upload a workbook.'}
+function start(d){
+ if(d&&d.cfg&&d.book&&d.blocks){S=d;if(S.prev===undefined)S.prev=null;if(!S.sheets||!S.sheets.length){S.sheets=d.cs&&S.book.some(s=>s.name===d.cs)?[d.cs]:autoSheets(S.book);remap(S.map)}}
+ else{init();const t=loadTpl();if(t)applyTpl(t)}
+ migrate();remap(S.map);fixRefs();
+ last=snap();renderAll();
+ window.claude?.hot?.snapshot?.(()=>S);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
